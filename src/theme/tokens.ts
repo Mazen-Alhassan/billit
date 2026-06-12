@@ -162,38 +162,59 @@ export const radii = {
 } as const;
 
 // ---------------------------------------------------------------------------
-// Typography — SF Pro via the system font. Money is always tabular.
+// Typography — two voices:
+//   · Space Grotesk for the brand voice: wordmark, headings, and every money
+//     numeral. Its flat-topped, characterful digits are Billit's signature.
+//   · SF Pro (system) for UI copy, so the app still reads natively iOS.
+// Money is always tabular.
 // ---------------------------------------------------------------------------
+
+export const fonts = {
+  /** Space Grotesk 500 — keypad glyphs, smaller money */
+  brand: 'SpaceGrotesk_500Medium',
+  /** Space Grotesk 700 — wordmark, headings, hero money */
+  brandBold: 'SpaceGrotesk_700Bold',
+} as const;
 
 const tabular: TextStyle = { fontVariant: ['tabular-nums'] };
 
 export const typography = {
   /** The hero money numeral */
   display: {
-    fontSize: 56,
+    fontFamily: fonts.brandBold,
+    fontSize: 54,
     lineHeight: 62,
-    fontWeight: '700',
-    letterSpacing: -1.5,
+    letterSpacing: -1,
     ...tabular,
   } as TextStyle,
-  /** Secondary money (per-person amounts, results) */
+  /** Secondary money (field values, results) */
   moneyMedium: {
+    fontFamily: fonts.brandBold,
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: '700',
-    letterSpacing: -0.5,
+    letterSpacing: -0.3,
     ...tabular,
   } as TextStyle,
   /** Inline money (rows, avatars' amounts) */
   moneySmall: {
+    fontFamily: fonts.brand,
     fontSize: 17,
     lineHeight: 22,
-    fontWeight: '600',
     ...tabular,
   } as TextStyle,
 
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.4 } as TextStyle,
-  heading: { fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.3 } as TextStyle,
+  title: {
+    fontFamily: fonts.brandBold,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.4,
+  } as TextStyle,
+  heading: {
+    fontFamily: fonts.brandBold,
+    fontSize: 21,
+    lineHeight: 27,
+    letterSpacing: -0.2,
+  } as TextStyle,
   headline: { fontSize: 17, lineHeight: 22, fontWeight: '600' } as TextStyle,
   body: { fontSize: 17, lineHeight: 22, fontWeight: '400' } as TextStyle,
   subhead: { fontSize: 15, lineHeight: 20, fontWeight: '400' } as TextStyle,
@@ -207,7 +228,7 @@ export const typography = {
     textTransform: 'uppercase',
   } as TextStyle,
   /** Keypad key glyphs */
-  key: { fontSize: 26, lineHeight: 32, fontWeight: '500', ...tabular } as TextStyle,
+  key: { fontFamily: fonts.brand, fontSize: 25, lineHeight: 32, ...tabular } as TextStyle,
 } as const;
 
 // ---------------------------------------------------------------------------

@@ -12,6 +12,9 @@ module.exports = defineConfig([
     },
     rules: {
       'prettier/prettier': 'warn',
+      // @expo/vector-icons resolves via package "exports", which the
+      // eslint-plugin-import node resolver does not understand
+      'import/no-unresolved': ['error', { ignore: ['^@expo/vector-icons'] }],
     },
   },
   prettierConfig,

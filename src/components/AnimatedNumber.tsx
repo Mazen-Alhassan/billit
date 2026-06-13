@@ -59,7 +59,10 @@ export function AnimatedNumber({
 
   return (
     <Animated.View
-      layout={LinearTransition.springify().damping(26).stiffness(240).reduceMotion(ReduceMotion.System)}
+      layout={LinearTransition.springify()
+        .damping(26)
+        .stiffness(240)
+        .reduceMotion(ReduceMotion.System)}
       accessible
       accessibilityRole="text"
       accessibilityLabel={accessibilityLabel ?? formatted}
@@ -73,7 +76,10 @@ export function AnimatedNumber({
           ) : (
             <Animated.Text
               key={key}
-              entering={FadeInDown.springify().damping(26).stiffness(240).reduceMotion(ReduceMotion.System)}
+              entering={FadeInDown.springify()
+                .damping(26)
+                .stiffness(240)
+                .reduceMotion(ReduceMotion.System)}
               exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.System)}
               style={[style, { height: rowHeight }]}
               maxFontSizeMultiplier={MAX_FONT_SCALE}

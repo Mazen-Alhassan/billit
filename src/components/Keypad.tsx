@@ -89,7 +89,10 @@ function Key({
           {isDelete ? (
             <Ionicons name="backspace-outline" size={26} color={colors.textSecondary} />
           ) : (
-            <Text style={[typography.key, { color: colors.textPrimary }]} maxFontSizeMultiplier={1.6}>
+            <Text
+              style={[typography.key, { color: colors.textPrimary }]}
+              maxFontSizeMultiplier={1.6}
+            >
               {value}
             </Text>
           )}

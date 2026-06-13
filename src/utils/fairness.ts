@@ -12,7 +12,10 @@ export interface NiceTotalSuggestion {
  * $10 or $5 when it's close (≤ $2.50 away), otherwise the next whole unit.
  * Returns null when the total is already nice or too small to bother.
  */
-export function suggestNiceTotal(totalCents: Cents, minorUnitsPerWhole = 100): NiceTotalSuggestion | null {
+export function suggestNiceTotal(
+  totalCents: Cents,
+  minorUnitsPerWhole = 100,
+): NiceTotalSuggestion | null {
   assertCents(totalCents, 'totalCents');
   if (totalCents < 5 * minorUnitsPerWhole) return null;
 

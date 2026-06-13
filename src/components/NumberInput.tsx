@@ -36,7 +36,9 @@ interface NumberInputProps {
 function displayValue(value: string, unit: '$' | '%', currency: NumberInputCurrency): string {
   if (unit === '%') return `${value}%`;
   const localized = value.replace('.', currency.decimalSeparator);
-  return currency.symbolBefore ? `${currency.symbol}${localized}` : `${localized} ${currency.symbol}`;
+  return currency.symbolBefore
+    ? `${currency.symbol}${localized}`
+    : `${localized} ${currency.symbol}`;
 }
 
 /**

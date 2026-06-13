@@ -25,12 +25,7 @@ export function buildShareText({
   const title = placeName ? `🧾 ${placeName}` : '🧾 Bill split';
   const tipNote = tipCents ? ` (incl. ${format(tipCents)} tip)` : '';
   const body = lines.map((l) => `${l.name}: ${format(l.owesCents)}`).join('\n');
-  return [
-    title,
-    `Total ${format(totalCents)}${tipNote}`,
-    '',
-    body,
-    '',
-    'Split with Billit',
-  ].join('\n');
+  return [title, `Total ${format(totalCents)}${tipNote}`, '', body, '', 'Split with Billit'].join(
+    '\n',
+  );
 }

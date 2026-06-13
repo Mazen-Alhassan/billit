@@ -88,10 +88,7 @@ export function formatMinorUnits(amount: number, code: string, locale?: string):
   } catch {
     const sign = amount < 0 ? '-' : '';
     const abs = Math.abs(amount);
-    const whole = String(Math.floor(abs / 10 ** info.digits)).replace(
-      /\B(?=(\d{3})+(?!\d))/g,
-      ',',
-    );
+    const whole = String(Math.floor(abs / 10 ** info.digits)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     const frac = info.digits === 0 ? '' : `.${String(abs % 100).padStart(2, '0')}`;
     return `${sign}${info.symbol}${whole}${frac}`;
   }

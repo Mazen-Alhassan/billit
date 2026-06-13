@@ -72,7 +72,12 @@ export function parseReceipt(lines: string[]): ParsedReceipt {
     items.push({ label: titleCase(label), cents: price });
   }
 
-  return { items, taxCents, totalCents, confidence: judge(items, taxCents, totalCents, pricedLines) };
+  return {
+    items,
+    taxCents,
+    totalCents,
+    confidence: judge(items, taxCents, totalCents, pricedLines),
+  };
 }
 
 function judge(

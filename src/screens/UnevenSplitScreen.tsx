@@ -59,7 +59,10 @@ export function UnevenSplitScreen() {
       return;
     }
     if (outcome.status === 'error') {
-      Alert.alert('Couldn’t read that', 'Something went wrong. Try another photo or add items manually.');
+      Alert.alert(
+        'Couldn’t read that',
+        'Something went wrong. Try another photo or add items manually.',
+      );
       return;
     }
 

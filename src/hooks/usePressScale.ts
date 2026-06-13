@@ -1,4 +1,9 @@
-import { ReduceMotion, useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import {
+  ReduceMotion,
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from 'react-native-reanimated';
 
 // Press feedback is subtle and brief; still honor system Reduce Motion
 const PRESS_SPRING = { damping: 30, stiffness: 500, reduceMotion: ReduceMotion.System } as const;

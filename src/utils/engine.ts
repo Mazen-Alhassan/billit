@@ -229,7 +229,8 @@ export function parseRateMilli(input: string): number | null {
   const cleaned = input.trim();
   if (!/^\d{1,3}(\.\d{1,3})?$/.test(cleaned)) return null;
   const [whole, fraction = ''] = cleaned.split('.');
-  const value = Number.parseInt(whole, 10) * 1000 + Number.parseInt(fraction.padEnd(3, '0') || '0', 10);
+  const value =
+    Number.parseInt(whole, 10) * 1000 + Number.parseInt(fraction.padEnd(3, '0') || '0', 10);
   return value <= 100_000 ? value : null;
 }
 

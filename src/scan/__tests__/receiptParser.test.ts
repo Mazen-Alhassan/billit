@@ -75,7 +75,11 @@ describe('parseReceipt — graceful degradation', () => {
   });
 
   it('ignores trailing currency symbols and dividers in labels', () => {
-    const parsed = parseReceipt(['* Pad Thai ... $ 13.50', '* Spring Rolls .... $ 6.25', 'Tom Yum 9.00']);
+    const parsed = parseReceipt([
+      '* Pad Thai ... $ 13.50',
+      '* Spring Rolls .... $ 6.25',
+      'Tom Yum 9.00',
+    ]);
     expect(parsed.items[0].label).toBe('Pad Thai');
     expect(parsed.items[0].cents).toBe(1350);
   });

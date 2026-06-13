@@ -30,6 +30,7 @@ type Action =
   | { type: 'keypadKey'; field: 'bill' | 'tax' | 'taxRate'; key: string } // digit, '.', 'del'
   | { type: 'setCurrency'; code: string }
   | { type: 'setTaxMode'; value: 'amount' | 'rate' }
+  | { type: 'setTaxRateText'; value: string }
   | { type: 'setTipPercent'; value: number }
   | { type: 'setCustomTip'; tipType: 'percent' | 'flat'; percent: number; flatText: string }
   | { type: 'setTipBase'; value: TipBase }
@@ -86,6 +87,8 @@ function reducer(state: CalculatorSnapshot, action: Action): CalculatorSnapshot 
         : { ...state, currencyCode: action.code, billText: '', taxText: '', tipFlatText: '' };
     case 'setTaxMode':
       return { ...state, taxMode: action.value };
+    case 'setTaxRateText':
+      return { ...state, taxRateText: action.value };
     case 'setTipPercent':
       return { ...state, tipType: 'percent', tipPercent: action.value };
     case 'setCustomTip':

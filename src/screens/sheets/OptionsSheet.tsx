@@ -17,11 +17,16 @@ const ROUNDING_OPTIONS: { value: RoundingMode; label: string }[] = [
   { value: 'roundTipToDollar', label: 'Tip → $' },
 ];
 
+/** Common real-world rates; values are the raw text the rate field expects. */
+const TAX_RATE_PRESETS = ['5', '8.875', '10', '13', '20'];
+
 export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { state, dispatch, currency, format } = useCalculator();
   const { spacing, typography, colors } = useTheme();
 
   const evenMode = state.splitMode === 'even';
+  const itemsMode = state.splitMode === 'items';
+  const rateMode = state.taxMode === 'rate';
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
@@ -47,17 +52,56 @@ export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: 
         </View>
 
         <View style={{ gap: spacing.sm }}>
-          <NumberInput
-            label="Sales tax included in bill"
-            value={state.taxText}
-            placeholder={format(0)}
-            currency={currency}
-            focused
+          <Text style={[typography.label, { color: colors.textTertiary }]}>Sales tax</Text>
+          <SegmentedControl
+            options={[
+              { value: 'amount', label: 'Amount' },
+              { value: 'rate', label: 'Rate %' },
+            ]}
+            value={state.taxMode}
+            onChange={(value) => dispatch({ type: 'setTaxMode', value })}
           />
-          <Keypad
-            decimalEnabled={currency.digits > 0}
-            onKey={(key) => dispatch({ type: 'keypadKey', field: 'tax', key })}
-          />
+          {rateMode ? (
+            <>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+                {TAX_RATE_PRESETS.map((rate) => (
+                  <Chip
+                    key={rate}
+                    label={`${rate}%`}
+                    selected={state.taxRateText === rate}
+                    onPress={() => dispatch({ type: 'setTaxRateText', value: rate })}
+                  />
+                ))}
+              </View>
+              <NumberInput
+                label="Tax rate"
+                value={state.taxRateText}
+                placeholder="0%"
+                unit="%"
+                focused
+              />
+              <Keypad onKey={(key) => dispatch({ type: 'keypadKey', field: 'taxRate', key })} />
+              <Text style={[typography.footnote, { color: colors.textTertiary }]}>
+                {itemsMode
+                  ? 'Added on top of your item subtotal.'
+                  : 'The bill you enter is treated as tax-included; we back out the tax.'}
+              </Text>
+            </>
+          ) : (
+            <>
+              <NumberInput
+                label="Tax included in bill"
+                value={state.taxText}
+                placeholder={format(0)}
+                currency={currency}
+                focused
+              />
+              <Keypad
+                decimalEnabled={currency.digits > 0}
+                onKey={(key) => dispatch({ type: 'keypadKey', field: 'tax', key })}
+              />
+            </>
+          )}
         </View>
 
         <View style={{ gap: spacing.sm }}>

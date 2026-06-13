@@ -11,7 +11,7 @@ import { useTheme } from '../../theme';
 import { buildShareText } from '../../utils/shareSummary';
 
 export function ShareSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { state, results } = useCalculator();
+  const { state, results, format } = useCalculator();
   const { spacing, typography, colors } = useTheme();
   const cardRef = useRef<View>(null);
   const [busy, setBusy] = useState(false);
@@ -34,6 +34,7 @@ export function ShareSheet({ visible, onClose }: { visible: boolean; onClose: ()
       totalCents: data.totalCents,
       tipCents: data.tipCents,
       lines: data.lines,
+      format,
     });
     try {
       await Share.share({ message });
@@ -62,7 +63,7 @@ export function ShareSheet({ visible, onClose }: { visible: boolean; onClose: ()
       <View style={{ gap: spacing.lg }}>
         <Text style={[typography.heading, { color: colors.textPrimary }]}>Share the split</Text>
         <View style={styles.preview}>
-          <ShareCard ref={cardRef} data={data} />
+          <ShareCard ref={cardRef} data={data} format={format} />
         </View>
         <Button
           title={busy ? 'Preparing…' : 'Share as image'}

@@ -1,7 +1,17 @@
 import { createContext, useContext, useMemo, useReducer, type ReactNode } from 'react';
 
-import { calculateSplit, type RoundingMode, type TipBase, type TipInput } from '../utils/engine';
-import { parseCents, type Cents } from '../utils/money';
+import { currencyInfo, formatMinorUnits, parseMinorUnits, type CurrencyInfo } from '../utils/currency';
+import { deviceCurrencyCode } from '../utils/deviceLocale';
+import {
+  calculateSplit,
+  parseRateMilli,
+  taxFromExclusiveRate,
+  taxFromInclusiveRate,
+  type RoundingMode,
+  type TipBase,
+  type TipInput,
+} from '../utils/engine';
+import type { Cents } from '../utils/money';
 import {
   calculateUnevenSplit,
   itemSubtotals,
@@ -17,7 +27,9 @@ import { defaultSnapshot, type CalculatorSnapshot, type Person, type SplitMode }
 // ---------------------------------------------------------------------------
 
 type Action =
-  | { type: 'keypadKey'; field: 'bill' | 'tax'; key: string } // digit, '.', 'del'
+  | { type: 'keypadKey'; field: 'bill' | 'tax' | 'taxRate'; key: string } // digit, '.', 'del'
+  | { type: 'setCurrency'; code: string }
+  | { type: 'setTaxMode'; value: 'amount' | 'rate' }
   | { type: 'setTipPercent'; value: number }
   | { type: 'setCustomTip'; tipType: 'percent' | 'flat'; percent: number; flatText: string }
   | { type: 'setTipBase'; value: TipBase }
@@ -43,11 +55,14 @@ export function nextId(prefix: string): string {
   return `${prefix}${Date.now().toString(36)}${idCounter}`;
 }
 
-function editAmountText(current: string, key: string): string {
+function editAmountText(current: string, key: string, maxDecimals: number): string {
   if (key === 'del') return current.slice(0, -1);
-  if (key === '.') return current.includes('.') || current.length === 0 ? current : `${current}.`;
+  if (key === '.') {
+    if (maxDecimals === 0) return current;
+    return current.includes('.') || current.length === 0 ? current : `${current}.`;
+  }
   if (!/^\d$/.test(key)) return current;
-  if (current.includes('.') && current.split('.')[1].length >= 2) return current;
+  if (current.includes('.') && current.split('.')[1].length >= maxDecimals) return current;
   if (current.replace('.', '').length >= 7) return current;
   return current === '0' ? key : current + key;
 }
@@ -55,11 +70,22 @@ function editAmountText(current: string, key: string): string {
 function reducer(state: CalculatorSnapshot, action: Action): CalculatorSnapshot {
   switch (action.type) {
     case 'keypadKey': {
+      const digits = currencyInfo(state.currencyCode).digits;
       if (action.field === 'bill') {
-        return { ...state, billText: editAmountText(state.billText, action.key) };
+        return { ...state, billText: editAmountText(state.billText, action.key, digits) };
       }
-      return { ...state, taxText: editAmountText(state.taxText, action.key) };
+      if (action.field === 'taxRate') {
+        return { ...state, taxRateText: editAmountText(state.taxRateText, action.key, 3) };
+      }
+      return { ...state, taxText: editAmountText(state.taxText, action.key, digits) };
     }
+    case 'setCurrency':
+      // Typed decimals may be invalid in the new currency (e.g. JPY) — clear them
+      return state.currencyCode === action.code
+        ? state
+        : { ...state, currencyCode: action.code, billText: '', taxText: '', tipFlatText: '' };
+    case 'setTaxMode':
+      return { ...state, taxMode: action.value };
     case 'setTipPercent':
       return { ...state, tipType: 'percent', tipPercent: action.value };
     case 'setCustomTip':
@@ -195,17 +221,32 @@ export function displayNameFor(person: Person, index: number): string {
 }
 
 export function computeResults(state: CalculatorSnapshot): CalculatorResults {
-  const taxCents = parseCents(state.taxText) ?? 0;
-  const enteredBill = parseCents(state.billText) ?? 0;
+  const digits = currencyInfo(state.currencyCode).digits;
+  const enteredBill = parseMinorUnits(state.billText, digits) ?? 0;
+  const rateMilli = state.taxMode === 'rate' ? (parseRateMilli(state.taxRateText) ?? 0) : 0;
+
+  // Tax: typed directly, or derived from a rate. With a rate, the entered
+  // bill is treated as tax-INCLUSIVE (it's the receipt total); in items mode
+  // the items are the pre-tax subtotal, so the rate applies on top.
+  const taxFor = (inclusiveBill: Cents | null, exclusiveSubtotal: Cents | null): Cents => {
+    if (state.taxMode === 'rate') {
+      if (exclusiveSubtotal !== null) return taxFromExclusiveRate(exclusiveSubtotal, rateMilli);
+      return taxFromInclusiveRate(inclusiveBill ?? 0, rateMilli);
+    }
+    return parseMinorUnits(state.taxText, digits) ?? 0;
+  };
+
   const tip: TipInput =
     state.tipType === 'percent'
       ? { type: 'percent', value: state.tipPercent }
-      : { type: 'flat', cents: parseCents(state.tipFlatText) ?? 0 };
+      : { type: 'flat', cents: parseMinorUnits(state.tipFlatText, digits) ?? 0 };
 
   const names = state.people.map((p, i) => displayNameFor(p, i));
   let pinsOverflowed = false;
 
   if (state.splitMode === 'items') {
+    const itemsSubtotal = itemsTotal(state.items);
+    const taxCents = taxFor(null, itemsSubtotal);
     const subtotalsByPerson = itemSubtotals(
       state.items,
       state.people.map((p) => p.id),
@@ -219,7 +260,7 @@ export function computeResults(state: CalculatorSnapshot): CalculatorResults {
       tipDistribution: state.tipDistribution,
     });
     return {
-      billCents: itemsTotal(state.items) + taxCents,
+      billCents: itemsSubtotal + taxCents,
       subtotalCents: result.subtotalCents,
       taxCents,
       tipCents: result.tipCents,
@@ -236,7 +277,8 @@ export function computeResults(state: CalculatorSnapshot): CalculatorResults {
     };
   }
 
-  // even + shares modes work from the entered bill
+  // even + shares modes work from the entered (tax-inclusive) bill
+  const taxCents = Math.min(taxFor(enteredBill, null), enteredBill);
   const billCents = Math.max(enteredBill, taxCents);
   const subtotalCents = billCents - taxCents;
 
@@ -313,6 +355,10 @@ interface CalculatorContextValue {
   state: CalculatorSnapshot;
   results: CalculatorResults;
   dispatch: React.Dispatch<Action>;
+  /** Active currency presentation (symbol, digits, separators) */
+  currency: CurrencyInfo;
+  /** Formats integer minor units in the active currency + device locale */
+  format: (cents: Cents) => string;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
@@ -324,9 +370,21 @@ export function CalculatorProvider({
   children: ReactNode;
   initialSnapshot?: CalculatorSnapshot;
 }) {
-  const [state, dispatch] = useReducer(reducer, initialSnapshot ?? defaultSnapshot());
+  const [state, dispatch] = useReducer(
+    reducer,
+    initialSnapshot ?? { ...defaultSnapshot(), currencyCode: deviceCurrencyCode() },
+  );
   const results = useMemo(() => computeResults(state), [state]);
-  const value = useMemo(() => ({ state, results, dispatch }), [state, results]);
+  const value = useMemo(() => {
+    const currency = currencyInfo(state.currencyCode);
+    return {
+      state,
+      results,
+      dispatch,
+      currency,
+      format: (cents: Cents) => formatMinorUnits(cents, state.currencyCode),
+    };
+  }, [state, results]);
   return <CalculatorContext.Provider value={value}>{children}</CalculatorContext.Provider>;
 }
 

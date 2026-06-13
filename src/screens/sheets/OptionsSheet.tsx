@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { BottomSheet } from '../../components/BottomSheet';
 import { Chip } from '../../components/Chip';
@@ -7,6 +7,7 @@ import { NumberInput } from '../../components/NumberInput';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { useCalculator } from '../../state/CalculatorContext';
 import { useTheme } from '../../theme';
+import { SUPPORTED_CURRENCIES } from '../../utils/currency';
 import type { RoundingMode } from '../../utils/engine';
 
 const ROUNDING_OPTIONS: { value: RoundingMode; label: string }[] = [
@@ -17,7 +18,7 @@ const ROUNDING_OPTIONS: { value: RoundingMode; label: string }[] = [
 ];
 
 export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { state, dispatch } = useCalculator();
+  const { state, dispatch, currency, format } = useCalculator();
   const { spacing, typography, colors } = useTheme();
 
   const evenMode = state.splitMode === 'even';
@@ -28,13 +29,35 @@ export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: 
         <Text style={[typography.heading, { color: colors.textPrimary }]}>Bill options</Text>
 
         <View style={{ gap: spacing.sm }}>
+          <Text style={[typography.label, { color: colors.textTertiary }]}>Currency</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: spacing.sm, paddingRight: spacing.lg }}
+          >
+            {SUPPORTED_CURRENCIES.map(({ code, symbol }) => (
+              <Chip
+                key={code}
+                label={`${symbol} ${code}`}
+                selected={state.currencyCode === code}
+                onPress={() => dispatch({ type: 'setCurrency', code })}
+              />
+            ))}
+          </ScrollView>
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
           <NumberInput
             label="Sales tax included in bill"
             value={state.taxText}
-            placeholder="$0.00"
+            placeholder={format(0)}
+            currency={currency}
             focused
           />
-          <Keypad onKey={(key) => dispatch({ type: 'keypadKey', field: 'tax', key })} />
+          <Keypad
+            decimalEnabled={currency.digits > 0}
+            onKey={(key) => dispatch({ type: 'keypadKey', field: 'tax', key })}
+          />
         </View>
 
         <View style={{ gap: spacing.sm }}>

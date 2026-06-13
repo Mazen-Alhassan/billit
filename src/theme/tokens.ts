@@ -60,8 +60,8 @@ export const lightColors: ThemeColors = {
   surfaceSunken: '#E8EDEB',
 
   textPrimary: '#141A17',
-  textSecondary: '#5B6963',
-  textTertiary: '#93A09A',
+  textSecondary: '#52615A',
+  textTertiary: '#6E7E76', // ≥4.5:1 on background — labels must stay readable
   onAccent: '#FFFFFF',
 
   separator: '#E2E8E5',
@@ -90,8 +90,8 @@ export const darkColors: ThemeColors = {
   surfaceSunken: '#080B0A',
 
   textPrimary: '#EAF1ED',
-  textSecondary: '#9CA9A3',
-  textTertiary: '#5F6B66',
+  textSecondary: '#A3B0AA',
+  textTertiary: '#7E8C86', // ≥4.5:1 on background — labels must stay readable
   onAccent: '#04130D',
 
   separator: '#242D29',

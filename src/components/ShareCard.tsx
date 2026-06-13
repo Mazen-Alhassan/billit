@@ -18,10 +18,10 @@ export interface ShareCardData {
  * flow and captured with react-native-view-shot for the share sheet.
  * Always renders in the light palette so the exported image is consistent.
  */
-export const ShareCard = forwardRef<View, { data: ShareCardData }>(function ShareCard(
-  { data },
-  ref,
-) {
+export const ShareCard = forwardRef<
+  View,
+  { data: ShareCardData; format?: (cents: Cents) => string }
+>(function ShareCard({ data, format = formatCents }, ref) {
   const { radii, spacing, typography } = useTheme();
   // Fixed light palette for the exported artifact
   const c = {
@@ -54,9 +54,9 @@ export const ShareCard = forwardRef<View, { data: ShareCardData }>(function Shar
           {data.placeName ?? 'Bill split'}
         </Text>
         <Text style={[typography.moneyMedium, { color: c.text }]}>
-          {formatCents(data.totalCents)}
+          {format(data.totalCents)}
           <Text style={[typography.subhead, { color: c.secondary }]}>
-            {'  '}incl. {formatCents(data.tipCents)} tip
+            {'  '}incl. {format(data.tipCents)} tip
           </Text>
         </Text>
       </View>
@@ -71,7 +71,7 @@ export const ShareCard = forwardRef<View, { data: ShareCardData }>(function Shar
               <Text style={[typography.body, { color: c.text }]}>{line.name}</Text>
             </View>
             <Text style={[typography.moneySmall, { color: c.accent }]}>
-              {formatCents(line.owesCents)}
+              {format(line.owesCents)}
             </Text>
           </View>
         ))}

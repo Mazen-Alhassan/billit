@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
+  ReduceMotion,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -11,7 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../theme';
 
-const SHEET_SPRING = { damping: 28, stiffness: 280 } as const;
+const SHEET_SPRING = { damping: 28, stiffness: 280, reduceMotion: ReduceMotion.System } as const;
+const SHEET_CLOSE = { duration: 200, reduceMotion: ReduceMotion.System } as const;
 
 interface BottomSheetProps {
   visible: boolean;
@@ -40,7 +42,7 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
     if (visible) {
       progress.value = withSpring(1, SHEET_SPRING);
     } else {
-      progress.value = withTiming(0, { duration: 200 }, (finished) => {
+      progress.value = withTiming(0, SHEET_CLOSE, (finished) => {
         if (finished) runOnJS(setMounted)(false);
       });
     }

@@ -1,6 +1,7 @@
-import { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import { ReduceMotion, useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
-const PRESS_SPRING = { damping: 30, stiffness: 500 } as const;
+// Press feedback is subtle and brief; still honor system Reduce Motion
+const PRESS_SPRING = { damping: 30, stiffness: 500, reduceMotion: ReduceMotion.System } as const;
 
 /**
  * Shared press feel for every tappable element: a quick, springy scale-down.

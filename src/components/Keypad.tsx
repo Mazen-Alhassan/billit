@@ -17,6 +17,8 @@ const LAYOUT: KeypadKey[][] = [
 
 interface KeypadProps {
   onKey: (key: KeypadKey) => void;
+  /** False for zero-decimal currencies (JPY/KRW) — hides the '.' key */
+  decimalEnabled?: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ interface KeypadProps {
  * number is entered: dedicated calculator keys, springy press states, and a
  * light haptic tick on every touch (medium on delete).
  */
-export function Keypad({ onKey }: KeypadProps) {
+export function Keypad({ onKey, decimalEnabled = true }: KeypadProps) {
   const { spacing } = useTheme();
 
   return (
@@ -32,7 +34,7 @@ export function Keypad({ onKey }: KeypadProps) {
       {LAYOUT.map((row) => (
         <View key={row.join('')} style={{ flexDirection: 'row', gap: spacing.sm }}>
           {row.map((key) => (
-            <Key key={key} value={key} onKey={onKey} />
+            <Key key={key} value={key} onKey={onKey} hidden={key === '.' && !decimalEnabled} />
           ))}
         </View>
       ))}
@@ -40,11 +42,23 @@ export function Keypad({ onKey }: KeypadProps) {
   );
 }
 
-function Key({ value, onKey }: { value: KeypadKey; onKey: (key: KeypadKey) => void }) {
+function Key({
+  value,
+  onKey,
+  hidden = false,
+}: {
+  value: KeypadKey;
+  onKey: (key: KeypadKey) => void;
+  hidden?: boolean;
+}) {
   const { colors, radii, typography, shadows } = useTheme();
   const press = usePressScale(0.94);
 
   const isDelete = value === 'del';
+
+  if (hidden) {
+    return <View style={styles.flex} />;
+  }
 
   return (
     <Pressable
@@ -75,7 +89,9 @@ function Key({ value, onKey }: { value: KeypadKey; onKey: (key: KeypadKey) => vo
           {isDelete ? (
             <Ionicons name="backspace-outline" size={26} color={colors.textSecondary} />
           ) : (
-            <Text style={[typography.key, { color: colors.textPrimary }]}>{value}</Text>
+            <Text style={[typography.key, { color: colors.textPrimary }]} maxFontSizeMultiplier={1.6}>
+              {value}
+            </Text>
           )}
         </Animated.View>
       )}

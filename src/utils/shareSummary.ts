@@ -11,6 +11,8 @@ export interface ShareSummaryInput {
   totalCents: Cents;
   tipCents?: Cents;
   lines: ShareLine[];
+  /** Formats integer minor units; defaults to USD for back-compat */
+  format?: (cents: Cents) => string;
 }
 
 export function buildShareText({
@@ -18,13 +20,14 @@ export function buildShareText({
   totalCents,
   tipCents,
   lines,
+  format = formatCents,
 }: ShareSummaryInput): string {
   const title = placeName ? `🧾 ${placeName}` : '🧾 Bill split';
-  const tipNote = tipCents ? ` (incl. ${formatCents(tipCents)} tip)` : '';
-  const body = lines.map((l) => `${l.name}: ${formatCents(l.owesCents)}`).join('\n');
+  const tipNote = tipCents ? ` (incl. ${format(tipCents)} tip)` : '';
+  const body = lines.map((l) => `${l.name}: ${format(l.owesCents)}`).join('\n');
   return [
     title,
-    `Total ${formatCents(totalCents)}${tipNote}`,
+    `Total ${format(totalCents)}${tipNote}`,
     '',
     body,
     '',

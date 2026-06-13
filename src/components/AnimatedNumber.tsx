@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
-import { Text, View, type TextStyle } from 'react-native';
+import { Text, useWindowDimensions, View, type TextStyle } from 'react-native';
 import Animated, {
   FadeInDown,
   FadeOut,
   LinearTransition,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -13,14 +14,20 @@ import { useTheme } from '../theme';
 import { formatCents, type Cents } from '../utils/money';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-const ROLL_SPRING = { damping: 26, stiffness: 240 } as const;
+// Honors the system Reduce Motion setting: rolls become instant jumps
+const ROLL_SPRING = { damping: 26, stiffness: 240, reduceMotion: ReduceMotion.System } as const;
+const MAX_FONT_SCALE = 1.4;
 
 interface AnimatedNumberProps {
-  /** Money value in integer cents */
+  /** Money value in integer minor units */
   cents: Cents;
   /** One of the money text styles from the theme; must include lineHeight */
   textStyle?: TextStyle;
   color?: string;
+  /** Currency/locale formatter; defaults to USD/en-US */
+  format?: (cents: Cents) => string;
+  /** VoiceOver reads the whole amount as one element */
+  accessibilityLabel?: string;
 }
 
 /**
@@ -29,20 +36,34 @@ interface AnimatedNumberProps {
  * roll rather than a swap. Digits that appear/disappear (e.g. $9 → $10) fade
  * and slide in while siblings glide to their new positions.
  */
-export function AnimatedNumber({ cents, textStyle, color }: AnimatedNumberProps) {
+export function AnimatedNumber({
+  cents,
+  textStyle,
+  color,
+  format = formatCents,
+  accessibilityLabel,
+}: AnimatedNumberProps) {
   const { typography, colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const style: TextStyle = {
     ...typography.display,
     ...textStyle,
     color: color ?? colors.textPrimary,
   };
-  const rowHeight = style.lineHeight ?? (style.fontSize ?? 56) * 1.1;
+  // Digit columns clip to a fixed height, so the clip must track Dynamic Type
+  const effectiveScale = Math.min(fontScale, MAX_FONT_SCALE);
+  const rowHeight = (style.lineHeight ?? (style.fontSize ?? 56) * 1.1) * effectiveScale;
 
-  const formatted = formatCents(Number.isSafeInteger(cents) ? cents : 0);
+  const formatted = format(Number.isSafeInteger(cents) ? cents : 0);
   const chars = formatted.split('');
 
   return (
-    <Animated.View layout={LinearTransition.springify().damping(26).stiffness(240)}>
+    <Animated.View
+      layout={LinearTransition.springify().damping(26).stiffness(240).reduceMotion(ReduceMotion.System)}
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={accessibilityLabel ?? formatted}
+    >
       <View style={{ flexDirection: 'row' }}>
         {chars.map((char, index) => {
           // Key from the right so the cents columns keep identity as digits grow
@@ -52,9 +73,10 @@ export function AnimatedNumber({ cents, textStyle, color }: AnimatedNumberProps)
           ) : (
             <Animated.Text
               key={key}
-              entering={FadeInDown.springify().damping(26).stiffness(240)}
-              exiting={FadeOut.duration(120)}
+              entering={FadeInDown.springify().damping(26).stiffness(240).reduceMotion(ReduceMotion.System)}
+              exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.System)}
               style={[style, { height: rowHeight }]}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
             >
               {char}
             </Animated.Text>
@@ -86,15 +108,17 @@ function DigitColumn({
 
   return (
     <Animated.View
-      entering={FadeInDown.springify().damping(26).stiffness(240)}
-      exiting={FadeOut.duration(120)}
+      entering={FadeInDown.springify().damping(26).stiffness(240).reduceMotion(ReduceMotion.System)}
+      exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.System)}
       style={{ height, overflow: 'hidden' }}
     >
       {/* Invisible digit reserves the column width (tabular nums = uniform) */}
-      <Text style={[textStyle, { opacity: 0, height }]}>8</Text>
+      <Text style={[textStyle, { opacity: 0, height }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        8
+      </Text>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, rolling]}>
         {DIGITS.map((d) => (
-          <Text key={d} style={[textStyle, { height }]}>
+          <Text key={d} style={[textStyle, { height }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
             {d}
           </Text>
         ))}

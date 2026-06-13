@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -10,16 +11,32 @@ import Animated, {
 
 import { useTheme } from '../theme';
 
+export interface NumberInputCurrency {
+  symbol: string;
+  symbolBefore: boolean;
+  decimalSeparator: string;
+}
+
+const USD_DISPLAY: NumberInputCurrency = { symbol: '$', symbolBefore: true, decimalSeparator: '.' };
+
 interface NumberInputProps {
   label: string;
-  /** Display string, e.g. "84.50" — formatting is the caller's job */
+  /** Canonical keypad text, e.g. "84.50" — '.' is always the decimal in state */
   value: string;
   placeholder?: string;
   /** Focused inputs show the accent ring and a blinking caret */
   focused?: boolean;
-  /** '$' renders "$12.34"; '%' renders "12.5%" */
+  /** '$' renders as money in the given currency; '%' renders "12.5%" */
   unit?: '$' | '%';
+  /** Symbol/separator presentation for money values */
+  currency?: NumberInputCurrency;
   onPress?: () => void;
+}
+
+function displayValue(value: string, unit: '$' | '%', currency: NumberInputCurrency): string {
+  if (unit === '%') return `${value}%`;
+  const localized = value.replace('.', currency.decimalSeparator);
+  return currency.symbolBefore ? `${currency.symbol}${localized}` : `${localized} ${currency.symbol}`;
 }
 
 /**
@@ -32,13 +49,20 @@ export function NumberInput({
   placeholder = '0',
   focused,
   unit = '$',
+  currency = USD_DISPLAY,
   onPress,
 }: NumberInputProps) {
   const { colors, radii, spacing, typography } = useTheme();
   const empty = value.length === 0;
+  const shown = empty ? placeholder : displayValue(value, unit, currency);
 
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole={onPress ? 'button' : 'none'}
+      accessibilityLabel={label}
+      accessibilityValue={{ text: shown }}
+    >
       <View
         style={[
           styles.field,
@@ -59,8 +83,9 @@ export function NumberInput({
               typography.moneyMedium,
               { color: empty ? colors.textTertiary : colors.textPrimary },
             ]}
+            maxFontSizeMultiplier={1.4}
           >
-            {empty ? placeholder : unit === '$' ? `$${value}` : `${value}%`}
+            {shown}
           </Text>
           {focused ? <Caret color={colors.accent} /> : null}
         </View>
@@ -74,8 +99,14 @@ function Caret({ color }: { color: string }) {
 
   useEffect(() => {
     opacity.value = withRepeat(
-      withSequence(withTiming(0, { duration: 450 }), withTiming(1, { duration: 450 })),
+      withSequence(
+        withTiming(0, { duration: 450, reduceMotion: ReduceMotion.System }),
+        withTiming(1, { duration: 450, reduceMotion: ReduceMotion.System }),
+      ),
       -1,
+      false,
+      undefined,
+      ReduceMotion.System,
     );
   }, [opacity]);
 

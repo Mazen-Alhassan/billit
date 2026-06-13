@@ -9,16 +9,19 @@ import { SegmentedControl } from '../../components/SegmentedControl';
 import { useCalculator } from '../../state/CalculatorContext';
 import { useTheme } from '../../theme';
 
-function editText(current: string, key: KeypadKey, maxWhole: number): string {
+function editText(current: string, key: KeypadKey, maxWhole: number, maxDecimals = 2): string {
   if (key === 'del') return current.slice(0, -1);
-  if (key === '.') return current.includes('.') || current.length === 0 ? current : `${current}.`;
-  if (current.includes('.') && current.split('.')[1].length >= 2) return current;
+  if (key === '.') {
+    if (maxDecimals === 0) return current;
+    return current.includes('.') || current.length === 0 ? current : `${current}.`;
+  }
+  if (current.includes('.') && current.split('.')[1].length >= maxDecimals) return current;
   if (!current.includes('.') && current.length >= maxWhole) return current;
   return current === '0' ? key : current + key;
 }
 
 export function CustomTipSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { state, dispatch } = useCalculator();
+  const { state, dispatch, currency, format } = useCalculator();
   const { spacing, typography, colors } = useTheme();
 
   const [mode, setMode] = useState<'percent' | 'flat'>(state.tipType);
@@ -64,13 +67,20 @@ export function CustomTipSheet({ visible, onClose }: { visible: boolean; onClose
         {mode === 'percent' ? (
           <NumberInput label="Tip percent" value={percentText} placeholder="0%" unit="%" focused />
         ) : (
-          <NumberInput label="Tip amount" value={flatText} placeholder="$0.00" focused />
+          <NumberInput
+            label="Tip amount"
+            value={flatText}
+            placeholder={format(0)}
+            currency={currency}
+            focused
+          />
         )}
         <Keypad
+          decimalEnabled={mode === 'percent' || currency.digits > 0}
           onKey={(key) =>
             mode === 'percent'
               ? setPercentText((t) => editText(t, key, 3))
-              : setFlatText((t) => editText(t, key, 5))
+              : setFlatText((t) => editText(t, key, 5, currency.digits))
           }
         />
         <Button title="Apply tip" onPress={apply} />

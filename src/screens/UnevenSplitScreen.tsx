@@ -11,7 +11,6 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { useCalculator } from '../state/CalculatorContext';
 import { useNav } from '../state/NavContext';
 import { useTheme } from '../theme';
-import { formatCents } from '../utils/money';
 import type { LineItem } from '../utils/unevenSplit';
 import { ItemSheet } from './sheets/ItemSheet';
 import { PersonSheet } from './sheets/PersonSheet';
@@ -24,7 +23,7 @@ import { PersonSheet } from './sheets/PersonSheet';
  * construction.
  */
 export function UnevenSplitScreen() {
-  const { state, results, dispatch } = useCalculator();
+  const { state, results, dispatch, format } = useCalculator();
   const { back } = useNav();
   const { colors, spacing, radii, typography } = useTheme();
   const insets = useSafeAreaInsets();
@@ -138,7 +137,7 @@ export function UnevenSplitScreen() {
                       </Text>
                     </View>
                     <Text style={[typography.moneySmall, { color: colors.textPrimary }]}>
-                      {formatCents(item.cents)}
+                      {format(item.cents)}
                     </Text>
                   </Card>
                 </Pressable>
@@ -173,7 +172,7 @@ export function UnevenSplitScreen() {
                   ) : null}
                 </View>
                 <Text style={[typography.moneySmall, { color: colors.textPrimary }]}>
-                  {formatCents(subtotalCents)}
+                  {format(subtotalCents)}
                 </Text>
                 <BumpButton
                   icon="remove"
@@ -224,17 +223,17 @@ export function UnevenSplitScreen() {
                 <Text style={[typography.body, { color: colors.textPrimary }]}>{displayName}</Text>
               </View>
               <Text style={[typography.moneySmall, { color: colors.positive }]}>
-                {formatCents(owesCents)}
+                {format(owesCents)}
               </Text>
             </View>
           ))}
           <View style={[styles.totalRow, { borderTopColor: colors.separator }]}>
             <Text style={[typography.subhead, { color: colors.textSecondary }]}>
-              Total incl. {formatCents(results.tipCents)} tip
-              {results.taxCents > 0 ? ` & ${formatCents(results.taxCents)} tax` : ''}
+              Total incl. {format(results.tipCents)} tip
+              {results.taxCents > 0 ? ` & ${format(results.taxCents)} tax` : ''}
             </Text>
             <Text style={[typography.moneySmall, { color: colors.textPrimary }]}>
-              {formatCents(results.totalCents)}
+              {format(results.totalCents)}
             </Text>
           </View>
           <Text style={[typography.footnote, { color: colors.textTertiary }]}>

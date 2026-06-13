@@ -11,7 +11,7 @@ import { useNav } from '../state/NavContext';
 import type { HistoryEntry } from '../state/types';
 import { getHistoryStore } from '../storage/history';
 import { useTheme } from '../theme';
-import { formatCents } from '../utils/money';
+import { formatMinorUnits } from '../utils/currency';
 import { buildShareText } from '../utils/shareSummary';
 
 function dateLabel(timestamp: number): string {
@@ -20,6 +20,12 @@ function dateLabel(timestamp: number): string {
     month: 'short',
     day: 'numeric',
   });
+}
+
+/** Each entry renders in the currency it was saved with (USD for legacy). */
+function entryFormatter(entry: HistoryEntry): (cents: number) => string {
+  const code = entry.snapshot?.currencyCode || 'USD';
+  return (cents: number) => formatMinorUnits(cents, code);
 }
 
 export function HistoryScreen() {
@@ -57,6 +63,7 @@ export function HistoryScreen() {
           totalCents: entry.totalCents,
           tipCents: entry.tipCents,
           lines: entry.breakdown,
+          format: entryFormatter(entry),
         }),
       });
     } catch {
@@ -109,7 +116,7 @@ export function HistoryScreen() {
                   </Text>
                 </View>
                 <Text style={[typography.moneySmall, { color: colors.textPrimary }]}>
-                  {formatCents(entry.totalCents)}
+                  {entryFormatter(entry)(entry.totalCents)}
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
               </Card>
@@ -126,7 +133,7 @@ export function HistoryScreen() {
                 {selected.placeName ?? 'Bill split'}
               </Text>
               <Text style={[typography.subhead, { color: colors.textSecondary }]}>
-                {dateLabel(selected.createdAt)} · {formatCents(selected.totalCents)}
+                {dateLabel(selected.createdAt)} · {entryFormatter(selected)(selected.totalCents)}
               </Text>
             </View>
             <View style={{ gap: spacing.sm }}>
@@ -134,7 +141,7 @@ export function HistoryScreen() {
                 <View key={line.name} style={styles.breakdownRow}>
                   <Text style={[typography.body, { color: colors.textPrimary }]}>{line.name}</Text>
                   <Text style={[typography.moneySmall, { color: colors.positive }]}>
-                    {formatCents(line.owesCents)}
+                    {entryFormatter(selected)(line.owesCents)}
                   </Text>
                 </View>
               ))}

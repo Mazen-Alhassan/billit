@@ -11,9 +11,15 @@ export interface Person {
 export type SplitMode = 'even' | 'items' | 'shares';
 
 export interface CalculatorSnapshot {
+  /** ISO 4217 code; all amounts are integer minor units of this currency */
+  currencyCode: string;
   /** Bill total as typed (even/shares modes); items mode derives it */
   billText: string;
+  /** 'amount' = tax typed directly; 'rate' = derived from taxRateText */
+  taxMode: 'amount' | 'rate';
   taxText: string;
+  /** e.g. "8.875" — interpreted as percent */
+  taxRateText: string;
   tipType: 'percent' | 'flat';
   tipPercent: number;
   tipFlatText: string;
@@ -45,8 +51,11 @@ export interface HistoryEntry {
 
 export function defaultSnapshot(): CalculatorSnapshot {
   return {
+    currencyCode: 'USD',
     billText: '',
+    taxMode: 'amount',
     taxText: '',
+    taxRateText: '',
     tipType: 'percent',
     tipPercent: 18,
     tipFlatText: '',

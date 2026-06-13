@@ -8,13 +8,16 @@ import { Keypad, type KeypadKey } from '../../components/Keypad';
 import { NumberInput } from '../../components/NumberInput';
 import { displayNameFor, nextId, useCalculator } from '../../state/CalculatorContext';
 import { useTheme } from '../../theme';
-import { parseCents } from '../../utils/money';
+import { minorUnitsToText, parseMinorUnits } from '../../utils/currency';
 import type { LineItem } from '../../utils/unevenSplit';
 
-function editAmount(current: string, key: KeypadKey): string {
+function editAmount(current: string, key: KeypadKey, maxDecimals: number): string {
   if (key === 'del') return current.slice(0, -1);
-  if (key === '.') return current.includes('.') || current.length === 0 ? current : `${current}.`;
-  if (current.includes('.') && current.split('.')[1].length >= 2) return current;
+  if (key === '.') {
+    if (maxDecimals === 0) return current;
+    return current.includes('.') || current.length === 0 ? current : `${current}.`;
+  }
+  if (current.includes('.') && current.split('.')[1].length >= maxDecimals) return current;
   if (current.replace('.', '').length >= 6) return current;
   return current === '0' ? key : current + key;
 }
@@ -28,7 +31,7 @@ interface ItemSheetProps {
 
 /** Add or edit a line item: label, amount (in-app keypad), and who had it. */
 export function ItemSheet({ visible, item, onClose }: ItemSheetProps) {
-  const { state, dispatch } = useCalculator();
+  const { state, dispatch, currency, format } = useCalculator();
   const { colors, radii, spacing, typography } = useTheme();
 
   const [label, setLabel] = useState('');
@@ -43,7 +46,7 @@ export function ItemSheet({ visible, item, onClose }: ItemSheetProps) {
     if (resetKey !== null) {
       setLabel(item?.label ?? '');
       setAssigned(item?.assignedTo ?? []);
-      setAmountText(item ? (item.cents / 100).toFixed(2) : '');
+      setAmountText(item ? minorUnitsToText(item.cents, currency.digits) : '');
     }
   }
 
@@ -54,7 +57,7 @@ export function ItemSheet({ visible, item, onClose }: ItemSheetProps) {
   };
 
   const save = () => {
-    const cents = parseCents(amountText) ?? 0;
+    const cents = parseMinorUnits(amountText, currency.digits) ?? 0;
     dispatch({
       type: 'upsertItem',
       item: {
@@ -93,8 +96,17 @@ export function ItemSheet({ visible, item, onClose }: ItemSheetProps) {
           ]}
         />
 
-        <NumberInput label="Price" value={amountText} placeholder="$0.00" focused />
-        <Keypad onKey={(key) => setAmountText((t) => editAmount(t, key))} />
+        <NumberInput
+          label="Price"
+          value={amountText}
+          placeholder={format(0)}
+          currency={currency}
+          focused
+        />
+        <Keypad
+          decimalEnabled={currency.digits > 0}
+          onKey={(key) => setAmountText((t) => editAmount(t, key, currency.digits))}
+        />
 
         <View style={{ gap: spacing.sm }}>
           <Text style={[typography.label, { color: colors.textTertiary }]}>

@@ -13,7 +13,7 @@ import { Stepper } from '../components/Stepper';
 import { useCalculator } from '../state/CalculatorContext';
 import { useNav } from '../state/NavContext';
 import { useTheme } from '../theme';
-import { formatCents } from '../utils/money';
+import { minorUnitsToText } from '../utils/currency';
 import { CustomTipSheet } from './sheets/CustomTipSheet';
 import { OptionsSheet } from './sheets/OptionsSheet';
 import { PersonSheet } from './sheets/PersonSheet';
@@ -25,7 +25,7 @@ const TIP_PRESETS = [15, 18, 20, 25];
 export type CalculatorSheet = 'customtip' | 'options' | 'person' | 'save' | 'share' | null;
 
 export function CalculatorScreen({ initialSheet = null }: { initialSheet?: CalculatorSheet }) {
-  const { state, results, dispatch } = useCalculator();
+  const { state, results, dispatch, currency, format } = useCalculator();
   const { navigate } = useNav();
   const { colors, spacing, radii, typography } = useTheme();
   const insets = useSafeAreaInsets();
@@ -38,14 +38,14 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
   const customLabel = !customActive
     ? 'Custom'
     : state.tipType === 'flat'
-      ? formatCents(results.tipCents)
+      ? format(results.tipCents)
       : `${state.tipPercent}%`;
 
   const unevenActive = state.splitMode !== 'even';
 
-  const heroParts = [`${formatCents(results.billCents)} bill`];
-  if (results.taxCents > 0) heroParts.push(`${formatCents(results.taxCents)} tax incl.`);
-  heroParts.push(`${formatCents(results.tipCents)} tip`);
+  const heroParts = [`${format(results.billCents)} bill`];
+  if (results.taxCents > 0) heroParts.push(`${format(results.taxCents)} tax incl.`);
+  heroParts.push(`${format(results.tipCents)} tip`);
 
   return (
     <View
@@ -83,7 +83,7 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
         {/* Hero */}
         <View style={styles.hero}>
           <Text style={[typography.label, { color: colors.textTertiary }]}>Total with tip</Text>
-          <AnimatedNumber cents={results.totalCents} />
+          <AnimatedNumber cents={results.totalCents} format={format} />
           <Text style={[typography.footnote, { color: colors.textSecondary }]}>
             {heroParts.join(' · ')}
           </Text>
@@ -92,8 +92,9 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
         {/* Bill entry */}
         <NumberInput
           label={itemsMode ? 'Bill · from items' : 'Bill'}
-          value={itemsMode ? formatCents(results.billCents).slice(1) : state.billText}
-          placeholder="$0.00"
+          value={itemsMode ? minorUnitsToText(results.billCents, currency.digits) : state.billText}
+          placeholder={format(0)}
+          currency={currency}
           focused={!itemsMode}
           onPress={itemsMode ? () => navigate('uneven') : undefined}
         />
@@ -153,7 +154,7 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
                   {displayName.split(' ')[0]}
                 </Text>
                 <Text style={[typography.moneySmall, { color: colors.positive }]}>
-                  {formatCents(owesCents)}
+                  {format(owesCents)}
                 </Text>
               </Pressable>
             ))}
@@ -192,6 +193,7 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
         ]}
       >
         <Keypad
+          decimalEnabled={currency.digits > 0}
           onKey={(key) => {
             if (!itemsMode) dispatch({ type: 'keypadKey', field: 'bill', key });
           }}

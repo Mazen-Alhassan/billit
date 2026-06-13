@@ -23,6 +23,12 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-font", "expo-sqlite", "expo-sharing"]
+    "plugins": [
+      "expo-font",
+      "expo-sqlite",
+      "expo-sharing",
+      "expo-localization",
+      "expo-splash-screen"
+    ]
   }
 }

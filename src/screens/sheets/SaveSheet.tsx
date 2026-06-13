@@ -6,10 +6,9 @@ import { Button } from '../../components/Button';
 import { nextId, useCalculator } from '../../state/CalculatorContext';
 import { getHistoryStore } from '../../storage/history';
 import { useTheme } from '../../theme';
-import { formatCents } from '../../utils/money';
 
 export function SaveSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { state, results, dispatch } = useCalculator();
+  const { state, results, dispatch, format } = useCalculator();
   const { colors, radii, spacing, typography } = useTheme();
 
   const [place, setPlace] = useState(state.placeName);
@@ -46,7 +45,7 @@ export function SaveSheet({ visible, onClose }: { visible: boolean; onClose: () 
       <View style={{ gap: spacing.lg }}>
         <Text style={[typography.heading, { color: colors.textPrimary }]}>Save to history</Text>
         <Text style={[typography.subhead, { color: colors.textSecondary }]}>
-          {formatCents(results.totalCents)} · {state.people.length}{' '}
+          {format(results.totalCents)} · {state.people.length}{' '}
           {state.people.length === 1 ? 'person' : 'people'}
         </Text>
         <TextInput

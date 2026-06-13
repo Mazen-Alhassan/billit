@@ -14,6 +14,7 @@ import { useCalculator } from '../state/CalculatorContext';
 import { useNav } from '../state/NavContext';
 import { useTheme } from '../theme';
 import { minorUnitsToText } from '../utils/currency';
+import { suggestNiceTotal } from '../utils/fairness';
 import { CustomTipSheet } from './sheets/CustomTipSheet';
 import { OptionsSheet } from './sheets/OptionsSheet';
 import { PersonSheet } from './sheets/PersonSheet';
@@ -46,6 +47,18 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
   const heroParts = [`${format(results.billCents)} bill`];
   if (results.taxCents > 0) heroParts.push(`${format(results.taxCents)} tax incl.`);
   heroParts.push(`${format(results.tipCents)} tip`);
+
+  // Fairness: one-tap "round the total up to a nice number" (the gap is tip)
+  const nice = suggestNiceTotal(results.totalCents, 10 ** currency.digits);
+  const applyNiceTotal = (targetCents: number) => {
+    const flat = Math.max(0, targetCents - results.billCents);
+    dispatch({
+      type: 'setCustomTip',
+      tipType: 'flat',
+      percent: state.tipPercent,
+      flatText: minorUnitsToText(flat, currency.digits),
+    });
+  };
 
   return (
     <View
@@ -111,6 +124,21 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
           ))}
           <Chip label={customLabel} selected={customActive} onPress={() => setSheet('customtip')} />
         </View>
+
+        {/* Round-up suggestion (fairness) */}
+        {nice ? (
+          <Pressable
+            style={[styles.niceRow, { gap: spacing.xs }]}
+            onPress={() => applyNiceTotal(nice.targetCents)}
+            accessibilityRole="button"
+            accessibilityLabel={`Round total up to ${format(nice.targetCents)}`}
+          >
+            <Ionicons name="sparkles-outline" size={15} color={colors.accent} />
+            <Text style={[typography.subhead, { color: colors.accent, fontWeight: '600' }]}>
+              Round up to {format(nice.targetCents)} · +{format(nice.deltaCents)} tip
+            </Text>
+          </Pressable>
+        ) : null}
 
         {/* Split */}
         <Card style={{ gap: spacing.md }}>
@@ -228,6 +256,7 @@ const styles = StyleSheet.create({
   headerIcons: { flexDirection: 'row', alignItems: 'center' },
   hero: { alignItems: 'center', gap: 2 },
   chipRow: { flexDirection: 'row', justifyContent: 'center' },
+  niceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   splitHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -5,20 +5,24 @@ import {
 } from '@expo-google-fonts/space-grotesk';
 import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { CalculatorProvider } from './src/state/CalculatorContext';
 import { demoSnapshot, seedDemoHistory } from './src/state/demo';
 import { NavProvider, useNav, type Route } from './src/state/NavContext';
 import { CalculatorScreen, type CalculatorSheet } from './src/screens/CalculatorScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { MockupScreen } from './src/screens/MockupScreen';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { UnevenSplitScreen } from './src/screens/UnevenSplitScreen';
 import { ComponentsScreen } from './src/screens/demo/ComponentsScreen';
 import { FoundationsScreen } from './src/screens/demo/FoundationsScreen';
+import { hasOnboarded, markOnboarded } from './src/storage/onboarding';
 import { ThemeProvider } from './src/theme';
-import type { SplitMode } from './src/state/types';
+import { SUPPORTED_CURRENCIES } from './src/utils/currency';
+import { defaultSnapshot, type CalculatorSnapshot, type SplitMode } from './src/state/types';
 
 interface LaunchParams {
   route: Route;
@@ -27,6 +31,10 @@ interface LaunchParams {
   mode: SplitMode;
   sheet: CalculatorSheet;
   scroll: number;
+  /** Review/QA only: force a starting currency (e.g. JPY) */
+  currency: string | null;
+  /** Review/QA: 'force' shows onboarding, 'skip' bypasses it */
+  onboarding: 'force' | 'skip' | null;
 }
 
 /** Parses review/automation deep links (?screen=&demo=1&mode=&sheet=&scroll=). */
@@ -44,6 +52,7 @@ function useLaunchParams(): LaunchParams {
     const route: Route = screen === 'uneven' || screen === 'history' ? screen : 'calc';
     const modeParam = get('mode');
     const sheetParam = get('sheet');
+    const currencyParam = get('currency');
     return {
       route,
       designPage,
@@ -57,13 +66,30 @@ function useLaunchParams(): LaunchParams {
           ? sheetParam
           : null,
       scroll: Number(get('scroll') ?? 0) || 0,
+      currency:
+        currencyParam && SUPPORTED_CURRENCIES.some((c) => c.code === currencyParam)
+          ? currencyParam
+          : null,
+      onboarding: get('onboarding') === '1' ? 'force' : get('onboarding') === '0' ? 'skip' : null,
     };
   }, [url]);
+}
+
+/** Builds the provider's initial snapshot from demo + currency review params. */
+function initialSnapshotFor(params: LaunchParams): CalculatorSnapshot | undefined {
+  const base = params.demo ? demoSnapshot(params.mode) : undefined;
+  if (!params.currency) return base;
+  // Switching currency clears typed decimals (mirrors the setCurrency reducer)
+  const seed = base ?? defaultSnapshot();
+  return { ...seed, currencyCode: params.currency, billText: '', taxText: '', tipFlatText: '' };
 }
 
 export default function App() {
   const [fontsLoaded] = useFonts({ SpaceGrotesk_500Medium, SpaceGrotesk_700Bold });
   const params = useLaunchParams();
+
+  // 'pending' until we know whether to show onboarding; design pages skip it
+  const [showOnboarding, setShowOnboarding] = useState<boolean | 'pending'>('pending');
 
   useEffect(() => {
     if (params.demo) {
@@ -71,23 +97,42 @@ export default function App() {
     }
   }, [params.demo]);
 
-  if (!fontsLoaded) return null;
+  useEffect(() => {
+    if (params.onboarding === 'force') {
+      setShowOnboarding(true);
+    } else if (params.onboarding === 'skip' || params.demo || params.designPage) {
+      setShowOnboarding(false);
+    } else {
+      hasOnboarded().then((done) => setShowOnboarding(!done));
+    }
+  }, [params.onboarding, params.demo, params.designPage]);
+
+  if (!fontsLoaded || showOnboarding === 'pending') return null;
 
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        {params.designPage ? (
-          <DesignPages page={params.designPage} scroll={params.scroll} />
-        ) : (
-          <CalculatorProvider
-            key={`${params.demo}-${params.mode}`}
-            initialSnapshot={params.demo ? demoSnapshot(params.mode) : undefined}
-          >
-            <NavProvider initialRoute={params.route}>
-              <Router initialSheet={params.sheet} />
-            </NavProvider>
-          </CalculatorProvider>
-        )}
+        <ErrorBoundary>
+          {showOnboarding ? (
+            <OnboardingScreen
+              onDone={() => {
+                markOnboarded().catch(() => {});
+                setShowOnboarding(false);
+              }}
+            />
+          ) : params.designPage ? (
+            <DesignPages page={params.designPage} scroll={params.scroll} />
+          ) : (
+            <CalculatorProvider
+              key={`${params.demo}-${params.mode}-${params.currency ?? ''}`}
+              initialSnapshot={initialSnapshotFor(params)}
+            >
+              <NavProvider initialRoute={params.route}>
+                <Router initialSheet={params.sheet} />
+              </NavProvider>
+            </CalculatorProvider>
+          )}
+        </ErrorBoundary>
         <StatusBar style="auto" />
       </ThemeProvider>
     </SafeAreaProvider>

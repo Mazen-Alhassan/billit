@@ -1,0 +1,189 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { BottomSheet } from '../components/BottomSheet';
+import { Button } from '../components/Button';
+import { Card } from '../components/Card';
+import { useCalculator } from '../state/CalculatorContext';
+import { useNav } from '../state/NavContext';
+import type { HistoryEntry } from '../state/types';
+import { getHistoryStore } from '../storage/history';
+import { useTheme } from '../theme';
+import { formatCents } from '../utils/money';
+import { buildShareText } from '../utils/shareSummary';
+
+function dateLabel(timestamp: number): string {
+  return new Date(timestamp).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function HistoryScreen() {
+  const { dispatch } = useCalculator();
+  const { back, navigate } = useNav();
+  const { colors, spacing, typography } = useTheme();
+  const insets = useSafeAreaInsets();
+
+  const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  const [selected, setSelected] = useState<HistoryEntry | null>(null);
+
+  const refresh = useCallback(() => {
+    getHistoryStore()
+      .list()
+      .then(setEntries)
+      .catch(() => setEntries([]));
+  }, []);
+
+  useEffect(refresh, [refresh]);
+
+  const reopen = (entry: HistoryEntry, duplicate: boolean) => {
+    dispatch({
+      type: 'loadSnapshot',
+      snapshot: duplicate ? { ...entry.snapshot, placeName: '' } : entry.snapshot,
+    });
+    setSelected(null);
+    navigate('calc');
+  };
+
+  const shareEntry = async (entry: HistoryEntry) => {
+    try {
+      await Share.share({
+        message: buildShareText({
+          placeName: entry.placeName ?? undefined,
+          totalCents: entry.totalCents,
+          tipCents: entry.tipCents,
+          lines: entry.breakdown,
+        }),
+      });
+    } catch {
+      // dismissed
+    }
+  };
+
+  const remove = async (entry: HistoryEntry) => {
+    await getHistoryStore().remove(entry.id);
+    setSelected(null);
+    refresh();
+  };
+
+  return (
+    <View
+      style={[
+        styles.root,
+        { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 32) },
+      ]}
+    >
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingHorizontal: spacing.xl, gap: spacing.md }]}
+      >
+        <View style={styles.headerRow}>
+          <Pressable onPress={back} hitSlop={8} accessibilityLabel="Back" style={styles.backBtn}>
+            <Ionicons name="chevron-back" size={24} color={colors.accent} />
+          </Pressable>
+          <Text style={[typography.heading, { color: colors.textPrimary }]}>History</Text>
+          <View style={styles.backBtn} />
+        </View>
+
+        {entries.length === 0 ? (
+          <Card variant="sunken" style={{ marginTop: spacing.lg }}>
+            <Text style={[typography.subhead, { color: colors.textSecondary }]}>
+              Saved splits land here. Tap Save on any bill to keep it — everything stays on your
+              phone.
+            </Text>
+          </Card>
+        ) : (
+          entries.map((entry) => (
+            <Pressable key={entry.id} onPress={() => setSelected(entry)}>
+              <Card style={[styles.entryRow, { gap: spacing.md }]}>
+                <View style={styles.entryText}>
+                  <Text style={[typography.headline, { color: colors.textPrimary }]}>
+                    {entry.placeName ?? 'Bill split'}
+                  </Text>
+                  <Text style={[typography.footnote, { color: colors.textTertiary }]}>
+                    {dateLabel(entry.createdAt)} · {entry.breakdown.length}{' '}
+                    {entry.breakdown.length === 1 ? 'person' : 'people'}
+                  </Text>
+                </View>
+                <Text style={[typography.moneySmall, { color: colors.textPrimary }]}>
+                  {formatCents(entry.totalCents)}
+                </Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+              </Card>
+            </Pressable>
+          ))
+        )}
+      </ScrollView>
+
+      <BottomSheet visible={selected !== null} onClose={() => setSelected(null)}>
+        {selected ? (
+          <View style={{ gap: spacing.lg }}>
+            <View style={{ gap: 2 }}>
+              <Text style={[typography.heading, { color: colors.textPrimary }]}>
+                {selected.placeName ?? 'Bill split'}
+              </Text>
+              <Text style={[typography.subhead, { color: colors.textSecondary }]}>
+                {dateLabel(selected.createdAt)} · {formatCents(selected.totalCents)}
+              </Text>
+            </View>
+            <View style={{ gap: spacing.sm }}>
+              {selected.breakdown.map((line) => (
+                <View key={line.name} style={styles.breakdownRow}>
+                  <Text style={[typography.body, { color: colors.textPrimary }]}>{line.name}</Text>
+                  <Text style={[typography.moneySmall, { color: colors.positive }]}>
+                    {formatCents(line.owesCents)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <Button title="Re-open" onPress={() => reopen(selected, false)} />
+            <View style={[styles.actionRow, { gap: spacing.sm }]}>
+              <View style={styles.flex}>
+                <Button
+                  title="Duplicate"
+                  variant="secondary"
+                  size="md"
+                  onPress={() => reopen(selected, true)}
+                />
+              </View>
+              <View style={styles.flex}>
+                <Button
+                  title="Share"
+                  variant="secondary"
+                  size="md"
+                  onPress={() => shareEntry(selected)}
+                />
+              </View>
+            </View>
+            <Button title="Delete" variant="ghost" size="md" onPress={() => remove(selected)} />
+          </View>
+        ) : (
+          <View />
+        )}
+      </BottomSheet>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  flex: { flex: 1 },
+  content: { paddingBottom: 48 },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  backBtn: { width: 32 },
+  entryRow: { flexDirection: 'row', alignItems: 'center' },
+  entryText: { flex: 1, gap: 1 },
+  breakdownRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  actionRow: { flexDirection: 'row' },
+});

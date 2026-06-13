@@ -1,0 +1,82 @@
+import * as Sharing from 'expo-sharing';
+import { useRef, useState } from 'react';
+import { Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+
+import { BottomSheet } from '../../components/BottomSheet';
+import { Button } from '../../components/Button';
+import { ShareCard, type ShareCardData } from '../../components/ShareCard';
+import { useCalculator } from '../../state/CalculatorContext';
+import { useTheme } from '../../theme';
+import { buildShareText } from '../../utils/shareSummary';
+
+export function ShareSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { state, results } = useCalculator();
+  const { spacing, typography, colors } = useTheme();
+  const cardRef = useRef<View>(null);
+  const [busy, setBusy] = useState(false);
+
+  const data: ShareCardData = {
+    placeName: state.placeName.trim() || null,
+    dateLabel: new Date().toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }),
+    totalCents: results.totalCents,
+    tipCents: results.tipCents,
+    lines: results.perPerson.map((p) => ({ name: p.displayName, owesCents: p.owesCents })),
+  };
+
+  const shareText = async () => {
+    const message = buildShareText({
+      placeName: data.placeName ?? undefined,
+      totalCents: data.totalCents,
+      tipCents: data.tipCents,
+      lines: data.lines,
+    });
+    try {
+      await Share.share({ message });
+    } catch {
+      // user dismissed or platform unsupported — nothing to clean up
+    }
+  };
+
+  const shareImage = async () => {
+    if (Platform.OS === 'web' || !cardRef.current) return;
+    setBusy(true);
+    try {
+      const uri = await captureRef(cardRef, { format: 'png', quality: 1 });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Share split' });
+      }
+    } catch {
+      // capture/share cancelled
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <BottomSheet visible={visible} onClose={onClose}>
+      <View style={{ gap: spacing.lg }}>
+        <Text style={[typography.heading, { color: colors.textPrimary }]}>Share the split</Text>
+        <View style={styles.preview}>
+          <ShareCard ref={cardRef} data={data} />
+        </View>
+        <Button
+          title={busy ? 'Preparing…' : 'Share as image'}
+          onPress={shareImage}
+          disabled={busy || Platform.OS === 'web'}
+        />
+        <Button title="Share as text" variant="secondary" onPress={shareText} />
+      </View>
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  preview: {
+    alignItems: 'center',
+  },
+});

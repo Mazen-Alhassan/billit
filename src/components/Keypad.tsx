@@ -86,7 +86,7 @@ function Key({ value, onKey }: { value: KeypadKey; onKey: (key: KeypadKey) => vo
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   key: {
-    height: 60,
+    height: 54,
     alignItems: 'center',
     justifyContent: 'center',
     borderCurve: 'continuous',

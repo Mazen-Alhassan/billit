@@ -12,18 +12,21 @@ Tip calculator and bill splitter for iOS, built with React Native + Expo (manage
 
 ```
 src/
-  components/   Reusable UI pieces (TipSelector, SplitStepper)
-  screens/      Screen-level components (HomeScreen)
-  hooks/        Stateful logic (useTipCalculator)
-  utils/        Pure functions (tip math, currency formatting)
-  constants/    App-wide constants (tip presets, split limits)
-  theme/        Design tokens (colors, spacing, typography, radii)
+  components/   Themed primitives (Keypad, AnimatedNumber, BottomSheet, Avatar, …)
+  screens/      Calculator, UnevenSplit, History + bottom sheets in screens/sheets/
+  state/        CalculatorContext (reducer + derived results), nav, snapshot types
+  storage/      SQLite history (localStorage on web), frequent-names memory
+  hooks/        Shared interaction hooks (usePressScale)
+  utils/        Pure engine: integer-cents money math, uneven splits, share text
+  constants/    App-wide constants
+  theme/        Design tokens — the single source of truth (see design/DESIGN.md)
 ```
 
 ## Development
 
 ```sh
 npm start            # Expo dev server (scan QR with Expo Go, or press i for iOS simulator)
+npm test             # Jest — engine + split reconciliation suites
 npm run lint         # ESLint
 npm run format       # Prettier (write)
 npm run typecheck    # tsc --noEmit

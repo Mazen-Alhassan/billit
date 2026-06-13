@@ -44,7 +44,7 @@ export function MockupScreen() {
         {/* Hero: the total */}
         <View style={styles.hero}>
           <Text style={[typography.label, { color: colors.textTertiary }]}>Total with tip</Text>
-          <AnimatedNumber value={99.71} />
+          <AnimatedNumber cents={9971} />
           <Text style={[typography.footnote, { color: colors.textSecondary }]}>
             $84.50 bill · $15.21 tip
           </Text>

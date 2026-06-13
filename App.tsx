@@ -5,140 +5,111 @@ import {
 } from '@expo-google-fonts/space-grotesk';
 import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEffect, useMemo } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { CalculatorProvider } from './src/state/CalculatorContext';
+import { demoSnapshot, seedDemoHistory } from './src/state/demo';
+import { NavProvider, useNav, type Route } from './src/state/NavContext';
+import { CalculatorScreen, type CalculatorSheet } from './src/screens/CalculatorScreen';
+import { HistoryScreen } from './src/screens/HistoryScreen';
+import { MockupScreen } from './src/screens/MockupScreen';
+import { UnevenSplitScreen } from './src/screens/UnevenSplitScreen';
 import { ComponentsScreen } from './src/screens/demo/ComponentsScreen';
 import { FoundationsScreen } from './src/screens/demo/FoundationsScreen';
-import { MockupScreen } from './src/screens/MockupScreen';
-import { ThemeProvider, useTheme } from './src/theme';
+import { ThemeProvider } from './src/theme';
+import type { SplitMode } from './src/state/types';
 
-type Page = 'foundations' | 'components' | 'mockup';
+interface LaunchParams {
+  route: Route;
+  designPage: 'foundations' | 'components' | 'mockup' | null;
+  demo: boolean;
+  mode: SplitMode;
+  sheet: CalculatorSheet;
+  scroll: number;
+}
 
-const PAGES: { id: Page; label: string }[] = [
-  { id: 'foundations', label: 'Foundations' },
-  { id: 'components', label: 'Components' },
-  { id: 'mockup', label: 'Mockup' },
-];
+/** Parses review/automation deep links (?screen=&demo=1&mode=&sheet=&scroll=). */
+function useLaunchParams(): LaunchParams {
+  const url = Linking.useURL();
+  return useMemo(() => {
+    const get = (key: string): string | undefined => {
+      if (!url) return undefined;
+      const value = Linking.parse(url).queryParams?.[key];
+      return Array.isArray(value) ? value[0] : value;
+    };
+    const screen = get('screen');
+    const designPage =
+      screen === 'foundations' || screen === 'components' || screen === 'mockup' ? screen : null;
+    const route: Route = screen === 'uneven' || screen === 'history' ? screen : 'calc';
+    const modeParam = get('mode');
+    const sheetParam = get('sheet');
+    return {
+      route,
+      designPage,
+      demo: get('demo') === '1',
+      mode: modeParam === 'items' || modeParam === 'shares' ? modeParam : 'even',
+      sheet:
+        sheetParam === 'customtip' ||
+        sheetParam === 'options' ||
+        sheetParam === 'save' ||
+        sheetParam === 'share'
+          ? sheetParam
+          : null,
+      scroll: Number(get('scroll') ?? 0) || 0,
+    };
+  }, [url]);
+}
 
 export default function App() {
   const [fontsLoaded] = useFonts({ SpaceGrotesk_500Medium, SpaceGrotesk_700Bold });
+  const params = useLaunchParams();
+
+  useEffect(() => {
+    if (params.demo) {
+      seedDemoHistory().catch(() => {});
+    }
+  }, [params.demo]);
+
   if (!fontsLoaded) return null;
 
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <DesignReviewApp />
+        {params.designPage ? (
+          <DesignPages page={params.designPage} scroll={params.scroll} />
+        ) : (
+          <CalculatorProvider
+            key={`${params.demo}-${params.mode}`}
+            initialSnapshot={params.demo ? demoSnapshot(params.mode) : undefined}
+          >
+            <NavProvider initialRoute={params.route}>
+              <Router initialSheet={params.sheet} />
+            </NavProvider>
+          </CalculatorProvider>
+        )}
         <StatusBar style="auto" />
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
-/**
- * Design-review shell: hosts the design-system pages and the static mockup.
- * Pages are switchable via the floating control or deep links
- * (?screen=mockup&chrome=0&scroll=900&sheet=1) so every state can be
- * screenshotted from the command line.
- */
-function DesignReviewApp() {
-  const url = Linking.useURL();
-  const [page, setPage] = useState<Page>('foundations');
-  const [params, setParams] = useState<{ chrome: boolean; scroll: number; sheet: boolean }>({
-    chrome: true,
-    scroll: 0,
-    sheet: false,
-  });
-
-  useEffect(() => {
-    if (!url) return;
-    const { queryParams } = Linking.parse(url);
-    const get = (key: string): string | undefined => {
-      const value = queryParams?.[key];
-      return Array.isArray(value) ? value[0] : value;
-    };
-    const screen = get('screen');
-    if (screen === 'foundations' || screen === 'components' || screen === 'mockup') {
-      setPage(screen);
-    }
-    setParams({
-      chrome: get('chrome') !== '0',
-      scroll: Number(get('scroll') ?? 0) || 0,
-      sheet: get('sheet') === '1',
-    });
-  }, [url]);
-
-  return (
-    <View style={styles.root}>
-      {page === 'foundations' && <FoundationsScreen scrollY={params.scroll} />}
-      {page === 'components' && (
-        <ComponentsScreen
-          key={`${params.sheet}-${params.scroll}`}
-          scrollY={params.scroll}
-          sheetInitiallyOpen={params.sheet}
-        />
-      )}
-      {page === 'mockup' && <MockupScreen />}
-      {params.chrome && <PageSwitcher page={page} onSelect={setPage} />}
-    </View>
-  );
+function Router({ initialSheet }: { initialSheet: CalculatorSheet }) {
+  const { route } = useNav();
+  if (route === 'uneven') return <UnevenSplitScreen />;
+  if (route === 'history') return <HistoryScreen />;
+  return <CalculatorScreen initialSheet={initialSheet} />;
 }
 
-function PageSwitcher({ page, onSelect }: { page: Page; onSelect: (page: Page) => void }) {
-  const { colors, radii, spacing, typography, shadows } = useTheme();
-  const insets = useSafeAreaInsets();
-
-  return (
-    <View
-      style={[
-        styles.switcher,
-        {
-          bottom: Math.max(insets.bottom, spacing.lg),
-          backgroundColor: colors.surface,
-          borderRadius: radii.pill,
-          padding: spacing.xs,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: colors.separator,
-        },
-        shadows.floating,
-      ]}
-    >
-      {PAGES.map(({ id, label }) => (
-        <Pressable
-          key={id}
-          onPress={() => onSelect(id)}
-          style={{
-            backgroundColor: page === id ? colors.accent : 'transparent',
-            borderRadius: radii.pill,
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm,
-          }}
-        >
-          <Text
-            style={[
-              typography.footnote,
-              {
-                color: page === id ? colors.onAccent : colors.textSecondary,
-                fontWeight: '600',
-              },
-            ]}
-          >
-            {label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
+/** Design-system review pages, kept reachable via ?screen=foundations etc. */
+function DesignPages({
+  page,
+  scroll,
+}: {
+  page: 'foundations' | 'components' | 'mockup';
+  scroll: number;
+}) {
+  if (page === 'foundations') return <FoundationsScreen scrollY={scroll} />;
+  if (page === 'components') return <ComponentsScreen scrollY={scroll} />;
+  return <MockupScreen />;
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  switcher: {
-    position: 'absolute',
-    alignSelf: 'center',
-    flexDirection: 'row',
-  },
-});

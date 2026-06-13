@@ -14,14 +14,13 @@ const BASE = process.env.EXPO_URL ?? 'http://localhost:8081';
 const OUT = 'design/screenshots';
 
 const SHOTS = [
-  { name: 'foundations-top', query: 'screen=foundations&chrome=0' },
-  { name: 'foundations-type', query: 'screen=foundations&chrome=0&scroll=560' },
-  { name: 'foundations-depth', query: 'screen=foundations&chrome=0&scroll=1280' },
-  { name: 'components-buttons', query: 'screen=components&chrome=0' },
-  { name: 'components-inputs', query: 'screen=components&chrome=0&scroll=700' },
-  { name: 'components-avatars', query: 'screen=components&chrome=0&scroll=1340' },
-  { name: 'components-sheet', query: 'screen=components&chrome=0&sheet=1' },
-  { name: 'mockup', query: 'screen=mockup&chrome=0' },
+  { name: 'calculator', query: 'demo=1' },
+  { name: 'calculator-customtip', query: 'demo=1&sheet=customtip' },
+  { name: 'calculator-options', query: 'demo=1&sheet=options' },
+  { name: 'calculator-share', query: 'demo=1&sheet=share' },
+  { name: 'uneven-items', query: 'demo=1&mode=items&screen=uneven' },
+  { name: 'uneven-shares', query: 'demo=1&mode=shares&screen=uneven' },
+  { name: 'history', query: 'demo=1&screen=history' },
 ];
 
 mkdirSync(OUT, { recursive: true });

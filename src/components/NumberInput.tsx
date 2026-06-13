@@ -17,6 +17,8 @@ interface NumberInputProps {
   placeholder?: string;
   /** Focused inputs show the accent ring and a blinking caret */
   focused?: boolean;
+  /** '$' renders "$12.34"; '%' renders "12.5%" */
+  unit?: '$' | '%';
   onPress?: () => void;
 }
 
@@ -29,6 +31,7 @@ export function NumberInput({
   value,
   placeholder = '0',
   focused,
+  unit = '$',
   onPress,
 }: NumberInputProps) {
   const { colors, radii, spacing, typography } = useTheme();
@@ -57,7 +60,7 @@ export function NumberInput({
               { color: empty ? colors.textTertiary : colors.textPrimary },
             ]}
           >
-            {empty ? placeholder : `$${value}`}
+            {empty ? placeholder : unit === '$' ? `$${value}` : `${value}%`}
           </Text>
           {focused ? <Caret color={colors.accent} /> : null}
         </View>

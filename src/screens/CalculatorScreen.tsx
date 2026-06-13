@@ -1,0 +1,248 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AnimatedNumber } from '../components/AnimatedNumber';
+import { Avatar } from '../components/Avatar';
+import { Card } from '../components/Card';
+import { Chip } from '../components/Chip';
+import { Keypad } from '../components/Keypad';
+import { NumberInput } from '../components/NumberInput';
+import { Stepper } from '../components/Stepper';
+import { useCalculator } from '../state/CalculatorContext';
+import { useNav } from '../state/NavContext';
+import { useTheme } from '../theme';
+import { formatCents } from '../utils/money';
+import { CustomTipSheet } from './sheets/CustomTipSheet';
+import { OptionsSheet } from './sheets/OptionsSheet';
+import { PersonSheet } from './sheets/PersonSheet';
+import { SaveSheet } from './sheets/SaveSheet';
+import { ShareSheet } from './sheets/ShareSheet';
+
+const TIP_PRESETS = [15, 18, 20, 25];
+
+export type CalculatorSheet = 'customtip' | 'options' | 'person' | 'save' | 'share' | null;
+
+export function CalculatorScreen({ initialSheet = null }: { initialSheet?: CalculatorSheet }) {
+  const { state, results, dispatch } = useCalculator();
+  const { navigate } = useNav();
+  const { colors, spacing, radii, typography } = useTheme();
+  const insets = useSafeAreaInsets();
+
+  const [sheet, setSheet] = useState<CalculatorSheet>(initialSheet);
+  const [personId, setPersonId] = useState<string | null>(null);
+
+  const itemsMode = state.splitMode === 'items';
+  const customActive = state.tipType === 'flat' || !TIP_PRESETS.includes(state.tipPercent);
+  const customLabel = !customActive
+    ? 'Custom'
+    : state.tipType === 'flat'
+      ? formatCents(results.tipCents)
+      : `${state.tipPercent}%`;
+
+  const unevenActive = state.splitMode !== 'even';
+
+  const heroParts = [`${formatCents(results.billCents)} bill`];
+  if (results.taxCents > 0) heroParts.push(`${formatCents(results.taxCents)} tax incl.`);
+  heroParts.push(`${formatCents(results.tipCents)} tip`);
+
+  return (
+    <View
+      style={[
+        styles.root,
+        { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 32) },
+      ]}
+    >
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.content, { paddingHorizontal: spacing.xl, gap: spacing.md }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Header */}
+        <View style={styles.headerRow}>
+          <Text style={[typography.heading, { color: colors.textPrimary }]}>
+            billit<Text style={{ color: colors.accent }}>.</Text>
+          </Text>
+          <View style={[styles.headerIcons, { gap: spacing.lg }]}>
+            <Pressable onPress={() => setSheet('share')} accessibilityLabel="Share" hitSlop={8}>
+              <Ionicons name="share-outline" size={23} color={colors.textTertiary} />
+            </Pressable>
+            <Pressable onPress={() => setSheet('save')} accessibilityLabel="Save" hitSlop={8}>
+              <Ionicons name="bookmark-outline" size={22} color={colors.textTertiary} />
+            </Pressable>
+            <Pressable onPress={() => navigate('history')} accessibilityLabel="History" hitSlop={8}>
+              <Ionicons name="time-outline" size={24} color={colors.textTertiary} />
+            </Pressable>
+            <Pressable onPress={() => setSheet('options')} accessibilityLabel="Options" hitSlop={8}>
+              <Ionicons name="options-outline" size={24} color={colors.textTertiary} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Hero */}
+        <View style={styles.hero}>
+          <Text style={[typography.label, { color: colors.textTertiary }]}>Total with tip</Text>
+          <AnimatedNumber cents={results.totalCents} />
+          <Text style={[typography.footnote, { color: colors.textSecondary }]}>
+            {heroParts.join(' · ')}
+          </Text>
+        </View>
+
+        {/* Bill entry */}
+        <NumberInput
+          label={itemsMode ? 'Bill · from items' : 'Bill'}
+          value={itemsMode ? formatCents(results.billCents).slice(1) : state.billText}
+          placeholder="$0.00"
+          focused={!itemsMode}
+          onPress={itemsMode ? () => navigate('uneven') : undefined}
+        />
+
+        {/* Tip presets */}
+        <View style={[styles.chipRow, { gap: spacing.sm }]}>
+          {TIP_PRESETS.map((percent) => (
+            <Chip
+              key={percent}
+              label={`${percent}%`}
+              selected={state.tipType === 'percent' && state.tipPercent === percent}
+              onPress={() => dispatch({ type: 'setTipPercent', value: percent })}
+            />
+          ))}
+          <Chip label={customLabel} selected={customActive} onPress={() => setSheet('customtip')} />
+        </View>
+
+        {/* Split */}
+        <Card style={{ gap: spacing.md }}>
+          <View style={styles.splitHeader}>
+            <Text style={[typography.headline, { color: colors.textPrimary }]}>Split between</Text>
+            <Stepper
+              value={state.people.length}
+              onIncrement={() =>
+                dispatch({ type: 'setPeopleCount', count: state.people.length + 1 })
+              }
+              onDecrement={() =>
+                dispatch({ type: 'setPeopleCount', count: state.people.length - 1 })
+              }
+            />
+          </View>
+
+          <View style={[styles.peopleWrap, { gap: spacing.sm }]}>
+            {results.perPerson.map(({ person, displayName, owesCents }) => (
+              <Pressable
+                key={person.id}
+                style={[
+                  styles.personTile,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    borderRadius: radii.md,
+                    paddingVertical: spacing.sm,
+                    gap: spacing.xs,
+                  },
+                ]}
+                onPress={() => {
+                  setPersonId(person.id);
+                  setSheet('person');
+                }}
+                accessibilityLabel={`Edit ${displayName}`}
+              >
+                <Avatar name={displayName} />
+                <Text
+                  style={[typography.footnote, { color: colors.textSecondary }]}
+                  numberOfLines={1}
+                >
+                  {displayName.split(' ')[0]}
+                </Text>
+                <Text style={[typography.moneySmall, { color: colors.positive }]}>
+                  {formatCents(owesCents)}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <Pressable
+            style={[styles.unevenRow, { gap: spacing.xs }]}
+            onPress={() => {
+              if (!unevenActive) dispatch({ type: 'setSplitMode', value: 'items' });
+              navigate('uneven');
+            }}
+            accessibilityRole="button"
+          >
+            <Ionicons name="git-branch-outline" size={16} color={colors.accent} />
+            <Text style={[typography.subhead, { color: colors.accent, fontWeight: '600' }]}>
+              {unevenActive
+                ? `Uneven split on · ${state.splitMode === 'items' ? 'items' : 'shares'}`
+                : 'Split unevenly'}
+            </Text>
+            <Ionicons name="chevron-forward" size={14} color={colors.accent} />
+          </Pressable>
+        </Card>
+      </ScrollView>
+
+      {/* Keypad bed */}
+      <View
+        style={[
+          styles.keypadBed,
+          {
+            backgroundColor: colors.surfaceSunken,
+            borderTopLeftRadius: radii.xl,
+            borderTopRightRadius: radii.xl,
+            padding: spacing.sm,
+            paddingBottom: Math.max(insets.bottom, spacing.sm),
+          },
+        ]}
+      >
+        <Keypad
+          onKey={(key) => {
+            if (!itemsMode) dispatch({ type: 'keypadKey', field: 'bill', key });
+          }}
+        />
+      </View>
+
+      <CustomTipSheet visible={sheet === 'customtip'} onClose={() => setSheet(null)} />
+      <OptionsSheet visible={sheet === 'options'} onClose={() => setSheet(null)} />
+      <PersonSheet
+        visible={sheet === 'person'}
+        personId={personId}
+        onClose={() => {
+          setSheet(null);
+          setPersonId(null);
+        }}
+      />
+      <SaveSheet visible={sheet === 'save'} onClose={() => setSheet(null)} />
+      <ShareSheet visible={sheet === 'share'} onClose={() => setSheet(null)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  flex: { flex: 1 },
+  content: { paddingBottom: 16 },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  headerIcons: { flexDirection: 'row', alignItems: 'center' },
+  hero: { alignItems: 'center', gap: 2 },
+  chipRow: { flexDirection: 'row', justifyContent: 'center' },
+  splitHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  peopleWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  personTile: {
+    flexGrow: 1,
+    flexBasis: '30%',
+    alignItems: 'center',
+    borderCurve: 'continuous',
+  },
+  unevenRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 2,
+  },
+  keypadBed: { borderCurve: 'continuous' },
+});

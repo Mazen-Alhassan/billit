@@ -13,7 +13,7 @@ import { Stepper } from '../../components/Stepper';
 import { useTheme } from '../../theme';
 import { DemoPage, Row, Section } from './DemoShell';
 
-const DEMO_VALUES = [42.5, 7.09, 1284.6, 99.71];
+const DEMO_VALUES = [4250, 709, 128460, 9971];
 const TIP_LABELS = ['10%', '15%', '18%', '20%', 'Custom'];
 
 function Flex({ children }: { children: React.ReactNode }) {
@@ -95,7 +95,7 @@ export function ComponentsScreen({
       <Section title="Animated number · rolls on change">
         <Card style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
           <Text style={[typography.label, { color: colors.textTertiary }]}>Total with tip</Text>
-          <AnimatedNumber value={DEMO_VALUES[valueIndex]} />
+          <AnimatedNumber cents={DEMO_VALUES[valueIndex]} />
           <Text style={[typography.footnote, { color: colors.textTertiary }]}>
             cycling every 2.4s — digits roll like an odometer
           </Text>

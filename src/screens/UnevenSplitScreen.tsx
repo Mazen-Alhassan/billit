@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { SegmentedControl } from '../components/SegmentedControl';
+import { scanReceipt, type ScanSource } from '../scan/scanReceipt';
 import { useCalculator } from '../state/CalculatorContext';
 import { useNav } from '../state/NavContext';
 import { useTheme } from '../theme';
@@ -36,8 +37,54 @@ export function UnevenSplitScreen() {
     open: false,
     personId: null,
   });
+  const [scanning, setScanning] = useState(false);
 
   const mode = state.splitMode === 'shares' ? 'shares' : 'items';
+
+  const runScan = async (source: ScanSource) => {
+    setScanning(true);
+    const outcome = await scanReceipt(source);
+    setScanning(false);
+
+    if (outcome.status === 'cancelled') return;
+    if (outcome.status === 'denied') {
+      Alert.alert('Photo access needed', 'Allow photo access in Settings to scan receipts.');
+      return;
+    }
+    if (outcome.status === 'unavailable') {
+      Alert.alert(
+        'Scanning needs the full app',
+        'Receipt scanning runs in the installed Billit app. Add items manually for now.',
+      );
+      return;
+    }
+    if (outcome.status === 'error') {
+      Alert.alert('Couldn’t read that', 'Something went wrong. Try another photo or add items manually.');
+      return;
+    }
+
+    const { items, taxCents, confidence } = outcome.receipt;
+    if (items.length === 0) {
+      Alert.alert('No items found', 'We couldn’t pick out any line items — add them manually.');
+      return;
+    }
+    dispatch({ type: 'importReceipt', items, taxCents });
+    const count = `${items.length} item${items.length === 1 ? '' : 's'}`;
+    Alert.alert(
+      confidence === 'high' ? 'Receipt added' : 'Added — double-check it',
+      confidence === 'high'
+        ? `Added ${count}${taxCents ? ` and ${format(taxCents)} tax` : ''}. Tap any item to assign who had it.`
+        : `Added ${count}, but the scan was unclear — please review the amounts.`,
+    );
+  };
+
+  const promptScan = () => {
+    Alert.alert('Scan receipt', 'Add items from a photo of the receipt.', [
+      { text: 'Take photo', onPress: () => void runScan('camera') },
+      { text: 'Choose photo', onPress: () => void runScan('library') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
 
   return (
     <View
@@ -143,6 +190,12 @@ export function UnevenSplitScreen() {
                 </Pressable>
               ))
             )}
+            <Button
+              title={scanning ? 'Scanning…' : 'Scan receipt'}
+              size="md"
+              disabled={scanning}
+              onPress={promptScan}
+            />
             <Button
               title="Add item"
               variant="secondary"

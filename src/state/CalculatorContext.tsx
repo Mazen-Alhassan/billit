@@ -1,6 +1,12 @@
 import { createContext, useContext, useMemo, useReducer, type ReactNode } from 'react';
 
-import { currencyInfo, formatMinorUnits, parseMinorUnits, type CurrencyInfo } from '../utils/currency';
+import {
+  currencyInfo,
+  formatMinorUnits,
+  minorUnitsToText,
+  parseMinorUnits,
+  type CurrencyInfo,
+} from '../utils/currency';
 import { deviceCurrencyCode } from '../utils/deviceLocale';
 import {
   calculateSplit,
@@ -43,6 +49,7 @@ type Action =
   | { type: 'removePerson'; id: string }
   | { type: 'setPeopleCount'; count: number }
   | { type: 'upsertItem'; item: LineItem }
+  | { type: 'importReceipt'; items: { label: string; cents: Cents }[]; taxCents: Cents | null }
   | { type: 'removeItem'; id: string }
   | { type: 'bumpPin'; personId: string; deltaCents: Cents }
   | { type: 'clearPin'; personId: string }
@@ -165,6 +172,25 @@ function reducer(state: CalculatorSnapshot, action: Action): CalculatorSnapshot 
         items: exists
           ? state.items.map((i) => (i.id === action.item.id ? action.item : i))
           : [...state.items, action.item],
+      };
+    }
+    case 'importReceipt': {
+      // Scanned lines become unassigned items (untagged = split between all).
+      // Append rather than replace so an in-progress receipt isn't clobbered.
+      const digits = currencyInfo(state.currencyCode).digits;
+      const imported: LineItem[] = action.items.map((it) => ({
+        id: nextId('i'),
+        label: it.label,
+        cents: it.cents,
+        assignedTo: [],
+      }));
+      return {
+        ...state,
+        splitMode: 'items',
+        items: [...state.items, ...imported],
+        ...(action.taxCents !== null
+          ? { taxMode: 'amount', taxText: minorUnitsToText(action.taxCents, digits) }
+          : {}),
       };
     }
     case 'removeItem':

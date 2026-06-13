@@ -193,6 +193,62 @@ only used for that optional scan. There is no ad or tracking SDK in the build.
 - [ ] Screenshots uploaded (6.7" + iPad 12.9" at minimum)
 - [ ] Name, subtitle, keywords, description, promo text, what's-new pasted
 - [ ] App Privacy set to "Data Not Collected" across the board
-- [ ] Build uploaded via `eas submit` (see Prompt 13 / EAS setup) and attached
+- [ ] Build uploaded via `eas submit` (see §11) and attached
 - [ ] Export compliance: **No** — app uses no non-exempt encryption
+```
+
+---
+
+## 11. EAS build & submit (the commands)
+
+Everything that doesn't need your Apple/Expo identity is already done and verified:
+`eas.json` has a production iOS profile with EAS-managed signing, the bundle ID is set
+(`com.mazenalhassan.billit`), and **`expo-doctor` passes all 21 checks**. The build
+command runs correctly right up to the login gate:
+
+```
+$ npx eas-cli build --platform ios --profile production
+→ "An Expo user account is required to proceed."   ← this needs you
+```
+
+Run these yourself (each `[YOU]` line is where Apple/Expo demands your identity):
+
+```sh
+# 1. Log into Expo (free account)
+npx eas-cli login
+#    [YOU] enter Expo email/username + password (+ Expo 2FA if you enabled it)
+
+# 2. Production cloud build (no Mac needed)
+npx eas-cli build --platform ios --profile production
+```
+
+During step 2, first-time prompts and how to answer:
+
+| Prompt | Answer |
+|---|---|
+| "Generate a new Apple Distribution Certificate?" | **Yes** — let EAS manage signing |
+| "Log in to your Apple Developer account" | **[YOU]** Apple ID + password |
+| Two-factor code | **[YOU]** the 6-digit code from your device |
+| "Set up Push Notifications?" | **No** — Billit doesn't use them |
+| Register bundle ID `com.mazenalhassan.billit`? | **Yes** |
+
+EAS then builds in the cloud (~10–20 min) and gives you an `.ipa`.
+
+```sh
+# 3. Submit the finished build to App Store Connect
+npx eas-cli submit --platform ios --profile production --latest
+```
+
+Before step 3, fill the two placeholders in `eas.json` → `submit.production.ios`:
+- `ascAppId` — your app's Apple ID number from App Store Connect (create the app record
+  first, or let `eas submit` create it and print the ID).
+- `appleTeamId` — your 10-char Apple Developer Team ID (membership → Membership details).
+
+`eas submit` will ask for an **App Store Connect API key** (recommended) or your Apple
+ID login — **[YOU]** provide whichever you prefer.
+
+### Prerequisites only you can satisfy
+- **Apple Developer Program** membership ($99/yr) — enrollment can take a day; start early.
+- An **Expo** account (free) for `eas login`.
+- Apple ID **2FA** device on hand for the certificate + submit steps.
 ```

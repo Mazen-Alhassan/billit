@@ -9,6 +9,7 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { scanReceipt, type ScanSource } from '../scan/scanReceipt';
+import { MAX_CONTENT_WIDTH } from '../constants';
 import { useCalculator } from '../state/CalculatorContext';
 import { useNav } from '../state/NavContext';
 import { useTheme } from '../theme';
@@ -97,7 +98,16 @@ export function UnevenSplitScreen() {
       ]}
     >
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingHorizontal: spacing.xl, gap: spacing.lg }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingHorizontal: spacing.xl,
+            gap: spacing.lg,
+            maxWidth: MAX_CONTENT_WIDTH,
+            width: '100%',
+            alignSelf: 'center',
+          },
+        ]}
       >
         {/* Header */}
         <View style={styles.headerRow}>

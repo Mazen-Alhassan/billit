@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   runOnJS,
@@ -70,16 +70,26 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
               backgroundColor: colors.surface,
               borderTopLeftRadius: radii.xl,
               borderTopRightRadius: radii.xl,
-              paddingHorizontal: spacing.xl,
               paddingTop: spacing.md,
-              paddingBottom: insets.bottom + spacing.xl,
+              // Never run under the status bar / notch; scroll if taller
+              maxHeight: screenHeight - insets.top - spacing.xl,
             },
             shadows.floating,
             sheetStyle,
           ]}
         >
           <View style={[styles.grabber, { backgroundColor: colors.separator }]} />
-          {children}
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+            contentContainerStyle={{
+              paddingHorizontal: spacing.xl,
+              paddingBottom: insets.bottom + spacing.xl,
+            }}
+          >
+            {children}
+          </ScrollView>
         </Animated.View>
       </View>
     </Modal>

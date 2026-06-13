@@ -7,3 +7,6 @@ export const MAX_SPLIT = 50;
 
 export const CURRENCY = 'USD';
 export const LOCALE = 'en-US';
+
+/** Phone-width cap so tablets/large screens render as a centered column. */
+export const MAX_CONTENT_WIDTH = 480;

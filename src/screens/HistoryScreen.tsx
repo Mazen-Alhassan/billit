@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '../components/BottomSheet';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { MAX_CONTENT_WIDTH } from '../constants';
 import { useCalculator } from '../state/CalculatorContext';
 import { useNav } from '../state/NavContext';
 import type { HistoryEntry } from '../state/types';
@@ -85,7 +86,16 @@ export function HistoryScreen() {
       ]}
     >
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingHorizontal: spacing.xl, gap: spacing.md }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingHorizontal: spacing.xl,
+            gap: spacing.md,
+            maxWidth: MAX_CONTENT_WIDTH,
+            width: '100%',
+            alignSelf: 'center',
+          },
+        ]}
       >
         <View style={styles.headerRow}>
           <Pressable onPress={back} hitSlop={8} accessibilityLabel="Back" style={styles.backBtn}>

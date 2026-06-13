@@ -10,6 +10,7 @@ import { Chip } from '../components/Chip';
 import { Keypad } from '../components/Keypad';
 import { NumberInput } from '../components/NumberInput';
 import { Stepper } from '../components/Stepper';
+import { MAX_CONTENT_WIDTH } from '../constants';
 import { useCalculator } from '../state/CalculatorContext';
 import { useNav } from '../state/NavContext';
 import { useTheme } from '../theme';
@@ -69,7 +70,16 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
     >
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingHorizontal: spacing.xl, gap: spacing.md }]}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingHorizontal: spacing.xl,
+            gap: spacing.md,
+            maxWidth: MAX_CONTENT_WIDTH,
+            width: '100%',
+            alignSelf: 'center',
+          },
+        ]}
         keyboardShouldPersistTaps="handled"
       >
         {/* Header */}
@@ -220,12 +230,14 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
           },
         ]}
       >
-        <Keypad
-          decimalEnabled={currency.digits > 0}
-          onKey={(key) => {
-            if (!itemsMode) dispatch({ type: 'keypadKey', field: 'bill', key });
-          }}
-        />
+        <View style={styles.keypadInner}>
+          <Keypad
+            decimalEnabled={currency.digits > 0}
+            onKey={(key) => {
+              if (!itemsMode) dispatch({ type: 'keypadKey', field: 'bill', key });
+            }}
+          />
+        </View>
       </View>
 
       <CustomTipSheet visible={sheet === 'customtip'} onClose={() => setSheet(null)} />
@@ -276,4 +288,5 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   keypadBed: { borderCurve: 'continuous' },
+  keypadInner: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
 });

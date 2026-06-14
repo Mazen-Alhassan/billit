@@ -26,7 +26,13 @@ const TIP_PRESETS = [15, 18, 20, 25];
 
 export type CalculatorSheet = 'customtip' | 'options' | 'person' | 'save' | 'share' | null;
 
-export function CalculatorScreen({ initialSheet = null }: { initialSheet?: CalculatorSheet }) {
+export function CalculatorScreen({
+  initialSheet = null,
+  initialKeypadOpen = false,
+}: {
+  initialSheet?: CalculatorSheet;
+  initialKeypadOpen?: boolean;
+}) {
   const { state, results, dispatch, currency, format } = useCalculator();
   const { navigate } = useNav();
   const { colors, spacing, radii, typography } = useTheme();
@@ -34,6 +40,8 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
 
   const [sheet, setSheet] = useState<CalculatorSheet>(initialSheet);
   const [personId, setPersonId] = useState<string | null>(null);
+  // Keypad stays hidden until the Bill field is tapped (demo links open it for screenshots)
+  const [keypadOpen, setKeypadOpen] = useState(initialKeypadOpen);
 
   const itemsMode = state.splitMode === 'items';
   const customActive = state.tipType === 'flat' || !TIP_PRESETS.includes(state.tipPercent);
@@ -118,8 +126,8 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
           value={itemsMode ? minorUnitsToText(results.billCents, currency.digits) : state.billText}
           placeholder={format(0)}
           currency={currency}
-          focused={!itemsMode}
-          onPress={itemsMode ? () => navigate('uneven') : undefined}
+          focused={!itemsMode && keypadOpen}
+          onPress={itemsMode ? () => navigate('uneven') : () => setKeypadOpen(true)}
         />
 
         {/* Tip presets */}
@@ -217,28 +225,43 @@ export function CalculatorScreen({ initialSheet = null }: { initialSheet?: Calcu
         </Card>
       </ScrollView>
 
-      {/* Keypad bed */}
-      <View
-        style={[
-          styles.keypadBed,
-          {
-            backgroundColor: colors.surfaceSunken,
-            borderTopLeftRadius: radii.xl,
-            borderTopRightRadius: radii.xl,
-            padding: spacing.sm,
-            paddingBottom: Math.max(insets.bottom, spacing.sm),
-          },
-        ]}
-      >
-        <View style={styles.keypadInner}>
-          <Keypad
-            decimalEnabled={currency.digits > 0}
-            onKey={(key) => {
-              if (!itemsMode) dispatch({ type: 'keypadKey', field: 'bill', key });
-            }}
-          />
+      {/* Keypad bed — hidden until the Bill field is tapped */}
+      {keypadOpen && !itemsMode ? (
+        <View
+          style={[
+            styles.keypadBed,
+            {
+              backgroundColor: colors.surfaceSunken,
+              borderTopLeftRadius: radii.xl,
+              borderTopRightRadius: radii.xl,
+              padding: spacing.sm,
+              paddingBottom: Math.max(insets.bottom, spacing.sm),
+            },
+          ]}
+        >
+          <View style={styles.keypadInner}>
+            <View style={styles.keypadHeader}>
+              <Text style={[typography.label, { color: colors.textTertiary }]}>Enter bill</Text>
+              <Pressable
+                onPress={() => setKeypadOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Done entering bill"
+                hitSlop={8}
+              >
+                <Text style={[typography.subhead, { color: colors.accent, fontWeight: '700' }]}>
+                  Done
+                </Text>
+              </Pressable>
+            </View>
+            <Keypad
+              decimalEnabled={currency.digits > 0}
+              onKey={(key) => {
+                if (!itemsMode) dispatch({ type: 'keypadKey', field: 'bill', key });
+              }}
+            />
+          </View>
         </View>
-      </View>
+      ) : null}
 
       <CustomTipSheet visible={sheet === 'customtip'} onClose={() => setSheet(null)} />
       <OptionsSheet visible={sheet === 'options'} onClose={() => setSheet(null)} />
@@ -289,4 +312,11 @@ const styles = StyleSheet.create({
   },
   keypadBed: { borderCurve: 'continuous' },
   keypadInner: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
+  keypadHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    paddingBottom: 6,
+  },
 });

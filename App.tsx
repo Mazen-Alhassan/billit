@@ -128,7 +128,7 @@ export default function App() {
               initialSnapshot={initialSnapshotFor(params)}
             >
               <NavProvider initialRoute={params.route}>
-                <Router initialSheet={params.sheet} />
+                <Router initialSheet={params.sheet} initialKeypadOpen={params.demo} />
               </NavProvider>
             </CalculatorProvider>
           )}
@@ -139,11 +139,17 @@ export default function App() {
   );
 }
 
-function Router({ initialSheet }: { initialSheet: CalculatorSheet }) {
+function Router({
+  initialSheet,
+  initialKeypadOpen,
+}: {
+  initialSheet: CalculatorSheet;
+  initialKeypadOpen: boolean;
+}) {
   const { route } = useNav();
   if (route === 'uneven') return <UnevenSplitScreen />;
   if (route === 'history') return <HistoryScreen />;
-  return <CalculatorScreen initialSheet={initialSheet} />;
+  return <CalculatorScreen initialSheet={initialSheet} initialKeypadOpen={initialKeypadOpen} />;
 }
 
 /** Design-system review pages, kept reachable via ?screen=foundations etc. */

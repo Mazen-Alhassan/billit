@@ -55,9 +55,9 @@ ad-free way to handle the check — no sign-up, no loading, no banner ads shovin
 while your friends wait.
 
 INSTANT
-Open Billit and the keypad is already there. Type the total, tap a tip, done. Every
-number updates live as you type — there's no "calculate" button because you never
-need one.
+Tap the bill, type the total, tap a tip — done. Billit's own keypad is one tap away
+(no clunky system keyboard), and every number updates live as you type. There's no
+"calculate" button because you never need one.
 
 AD-FREE, FOREVER
 No ads. No trackers. No analytics. No account. Billit makes zero network requests —

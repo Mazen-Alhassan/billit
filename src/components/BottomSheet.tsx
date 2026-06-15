@@ -1,5 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Modal,
+  PanResponder,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   ReduceMotion,
   runOnJS,
@@ -12,8 +20,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '../theme';
 
-const SHEET_SPRING = { damping: 28, stiffness: 280, reduceMotion: ReduceMotion.System } as const;
+// Smooth, no-overshoot entrance (dampingRatio 1 = critically damped, no bounce)
+const SHEET_SPRING = { dampingRatio: 1, duration: 380, reduceMotion: ReduceMotion.System } as const;
 const SHEET_CLOSE = { duration: 200, reduceMotion: ReduceMotion.System } as const;
+const DRAG_RESET = { dampingRatio: 1, duration: 260, reduceMotion: ReduceMotion.System } as const;
+// Drag this far down (or flick) to dismiss
+const CLOSE_DISTANCE = 90;
+const CLOSE_VELOCITY = 0.6;
 
 interface BottomSheetProps {
   visible: boolean;
@@ -22,8 +35,8 @@ interface BottomSheetProps {
 }
 
 /**
- * Modal bottom sheet: scrim fades in while the sheet springs up from the
- * bottom edge. Closing reverses both, then unmounts.
+ * Modal bottom sheet: scrim fades in while the sheet glides up from the bottom
+ * edge (no bounce). Drag the grabber down to dismiss, or tap the scrim.
  */
 export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
   const { colors, radii, spacing, shadows } = useTheme();
@@ -31,7 +44,12 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
   const { height: screenHeight } = useWindowDimensions();
 
   const [mounted, setMounted] = useState(visible);
-  const progress = useSharedValue(0);
+  const progress = useSharedValue(0); // 0 = closed, 1 = open
+  const dragY = useSharedValue(0); // live downward drag offset
+
+  // Keep the latest onClose for the (stable) PanResponder closures
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   // Mount immediately when opening so the entrance animation has a target
   if (visible && !mounted) {
@@ -40,17 +58,38 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
 
   useEffect(() => {
     if (visible) {
+      dragY.value = 0;
       progress.value = withSpring(1, SHEET_SPRING);
     } else {
       progress.value = withTiming(0, SHEET_CLOSE, (finished) => {
         if (finished) runOnJS(setMounted)(false);
       });
     }
-  }, [visible, progress]);
+  }, [visible, progress, dragY]);
+
+  const panResponder = useRef(
+    PanResponder.create({
+      // Only claim clearly-downward drags from the grabber area
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderMove: (_, g) => {
+        dragY.value = Math.max(0, g.dy);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > CLOSE_DISTANCE || g.vy > CLOSE_VELOCITY) {
+          onCloseRef.current();
+        } else {
+          dragY.value = withSpring(0, DRAG_RESET);
+        }
+      },
+      onPanResponderTerminate: () => {
+        dragY.value = withSpring(0, DRAG_RESET);
+      },
+    }),
+  ).current;
 
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: (1 - progress.value) * screenHeight * 0.5 }],
+    transform: [{ translateY: (1 - progress.value) * screenHeight * 0.5 + dragY.value }],
   }));
 
   if (!mounted) return null;
@@ -70,7 +109,6 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
               backgroundColor: colors.surface,
               borderTopLeftRadius: radii.xl,
               borderTopRightRadius: radii.xl,
-              paddingTop: spacing.md,
               // Never run under the status bar / notch; scroll if taller
               maxHeight: screenHeight - insets.top - spacing.xl,
             },
@@ -78,7 +116,13 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
             sheetStyle,
           ]}
         >
-          <View style={[styles.grabber, { backgroundColor: colors.separator }]} />
+          {/* Drag handle — swipe down here to dismiss */}
+          <View
+            {...panResponder.panHandlers}
+            style={[styles.grabberZone, { paddingTop: spacing.md }]}
+          >
+            <View style={[styles.grabber, { backgroundColor: colors.separator }]} />
+          </View>
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -104,11 +148,13 @@ const styles = StyleSheet.create({
   sheet: {
     borderCurve: 'continuous',
   },
+  grabberZone: {
+    alignItems: 'center',
+    paddingBottom: 12,
+  },
   grabber: {
     width: 36,
     height: 5,
     borderRadius: 3,
-    alignSelf: 'center',
-    marginBottom: 12,
   },
 });

@@ -15,7 +15,7 @@ import { formatCents, type Cents } from '../utils/money';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 // Honors the system Reduce Motion setting: rolls become instant jumps
-const ROLL_SPRING = { damping: 26, stiffness: 240, reduceMotion: ReduceMotion.System } as const;
+const ROLL_SPRING = { damping: 34, stiffness: 240, reduceMotion: ReduceMotion.System } as const;
 const MAX_FONT_SCALE = 1.4;
 
 interface AnimatedNumberProps {
@@ -60,7 +60,7 @@ export function AnimatedNumber({
   return (
     <Animated.View
       layout={LinearTransition.springify()
-        .damping(26)
+        .damping(34)
         .stiffness(240)
         .reduceMotion(ReduceMotion.System)}
       accessible
@@ -77,7 +77,7 @@ export function AnimatedNumber({
             <Animated.Text
               key={key}
               entering={FadeInDown.springify()
-                .damping(26)
+                .damping(34)
                 .stiffness(240)
                 .reduceMotion(ReduceMotion.System)}
               exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.System)}
@@ -114,7 +114,7 @@ function DigitColumn({
 
   return (
     <Animated.View
-      entering={FadeInDown.springify().damping(26).stiffness(240).reduceMotion(ReduceMotion.System)}
+      entering={FadeInDown.springify().damping(34).stiffness(240).reduceMotion(ReduceMotion.System)}
       exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.System)}
       style={{ height, overflow: 'hidden' }}
     >

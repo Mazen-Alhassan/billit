@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { ReduceMotion, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedNumber } from '../components/AnimatedNumber';
@@ -76,21 +77,8 @@ export function CalculatorScreen({
         { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 32) },
       ]}
     >
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={[
-          styles.content,
-          {
-            paddingHorizontal: spacing.xl,
-            gap: spacing.md,
-            maxWidth: MAX_CONTENT_WIDTH,
-            width: '100%',
-            alignSelf: 'center',
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Header */}
+      {/* Header — pinned at the top; everything else sits below it */}
+      <View style={[styles.headerWrap, { paddingHorizontal: spacing.xl }]}>
         <View style={styles.headerRow}>
           <Text style={[typography.heading, { color: colors.textPrimary }]}>
             billit<Text style={{ color: colors.accent }}>.</Text>
@@ -110,7 +98,22 @@ export function CalculatorScreen({
             </Pressable>
           </View>
         </View>
+      </View>
 
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingHorizontal: spacing.xl,
+            gap: spacing.md,
+            maxWidth: MAX_CONTENT_WIDTH,
+            width: '100%',
+            alignSelf: 'center',
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Hero */}
         <View style={styles.hero}>
           <Text style={[typography.label, { color: colors.textTertiary }]}>Total with tip</Text>
@@ -225,9 +228,20 @@ export function CalculatorScreen({
         </Card>
       </ScrollView>
 
-      {/* Keypad bed — hidden until the Bill field is tapped */}
+      {/* Tap anywhere around the keypad to dismiss it */}
       {keypadOpen && !itemsMode ? (
-        <View
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => setKeypadOpen(false)}
+          accessibilityLabel="Dismiss keypad"
+        />
+      ) : null}
+
+      {/* Keypad bed — slides up when the Bill field is tapped */}
+      {keypadOpen && !itemsMode ? (
+        <Animated.View
+          entering={SlideInDown.duration(260).reduceMotion(ReduceMotion.System)}
+          exiting={SlideOutDown.duration(200).reduceMotion(ReduceMotion.System)}
           style={[
             styles.keypadBed,
             {
@@ -260,7 +274,7 @@ export function CalculatorScreen({
               }}
             />
           </View>
-        </View>
+        </Animated.View>
       ) : null}
 
       <CustomTipSheet visible={sheet === 'customtip'} onClose={() => setSheet(null)} />
@@ -282,7 +296,10 @@ export function CalculatorScreen({
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  content: { paddingBottom: 16 },
+  // Center the calculator in the space below the pinned header (fills the
+  // room freed by the no-longer-docked keypad); top-anchors + scrolls if tall
+  content: { flexGrow: 1, justifyContent: 'center', paddingBottom: 16 },
+  headerWrap: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingBottom: 4 },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

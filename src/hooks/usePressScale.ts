@@ -5,8 +5,8 @@ import {
   withSpring,
 } from 'react-native-reanimated';
 
-// Press feedback is subtle and brief; still honor system Reduce Motion
-const PRESS_SPRING = { damping: 30, stiffness: 500, reduceMotion: ReduceMotion.System } as const;
+// Press feedback is subtle and brief; critically damped so it doesn't overshoot
+const PRESS_SPRING = { dampingRatio: 1, duration: 180, reduceMotion: ReduceMotion.System } as const;
 
 /**
  * Shared press feel for every tappable element: a quick, springy scale-down.

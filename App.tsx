@@ -6,6 +6,8 @@ import {
 import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -20,7 +22,7 @@ import { UnevenSplitScreen } from './src/screens/UnevenSplitScreen';
 import { ComponentsScreen } from './src/screens/demo/ComponentsScreen';
 import { FoundationsScreen } from './src/screens/demo/FoundationsScreen';
 import { hasOnboarded, markOnboarded } from './src/storage/onboarding';
-import { ThemeProvider } from './src/theme';
+import { ThemeProvider, useTheme } from './src/theme';
 import { SUPPORTED_CURRENCIES } from './src/utils/currency';
 import { defaultSnapshot, type CalculatorSnapshot, type SplitMode } from './src/state/types';
 
@@ -147,9 +149,27 @@ function Router({
   initialKeypadOpen: boolean;
 }) {
   const { route } = useNav();
-  if (route === 'uneven') return <UnevenSplitScreen />;
-  if (route === 'history') return <HistoryScreen />;
-  return <CalculatorScreen initialSheet={initialSheet} initialKeypadOpen={initialKeypadOpen} />;
+  const { colors } = useTheme();
+  const screen =
+    route === 'uneven' ? (
+      <UnevenSplitScreen />
+    ) : route === 'history' ? (
+      <HistoryScreen />
+    ) : (
+      <CalculatorScreen initialSheet={initialSheet} initialKeypadOpen={initialKeypadOpen} />
+    );
+  // Subtle cross-fade on every screen change (e.g. into/out of History)
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Animated.View
+        key={route}
+        entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)}
+        style={{ flex: 1 }}
+      >
+        {screen}
+      </Animated.View>
+    </View>
+  );
 }
 
 /** Design-system review pages, kept reachable via ?screen=foundations etc. */

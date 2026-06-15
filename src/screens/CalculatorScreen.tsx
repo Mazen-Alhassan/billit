@@ -25,6 +25,10 @@ import { ShareSheet } from './sheets/ShareSheet';
 
 const TIP_PRESETS = [15, 18, 20, 25];
 
+// ⬆️ MANUAL KNOB: how high the centered calculator block sits. Bigger = higher
+// up the screen, smaller = lower. Tweak this one number to taste.
+const CONTENT_LIFT = 88;
+
 export type CalculatorSheet = 'customtip' | 'options' | 'person' | 'save' | 'share' | null;
 
 export function CalculatorScreen({
@@ -254,19 +258,6 @@ export function CalculatorScreen({
           ]}
         >
           <View style={styles.keypadInner}>
-            <View style={styles.keypadHeader}>
-              <Text style={[typography.label, { color: colors.textTertiary }]}>Enter bill</Text>
-              <Pressable
-                onPress={() => setKeypadOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Done entering bill"
-                hitSlop={8}
-              >
-                <Text style={[typography.subhead, { color: colors.accent, fontWeight: '700' }]}>
-                  Done
-                </Text>
-              </Pressable>
-            </View>
             <Keypad
               decimalEnabled={currency.digits > 0}
               onKey={(key) => {
@@ -297,8 +288,9 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   // Center the calculator in the space below the pinned header (fills the
-  // room freed by the no-longer-docked keypad); top-anchors + scrolls if tall
-  content: { flexGrow: 1, justifyContent: 'center', paddingBottom: 16 },
+  // room freed by the no-longer-docked keypad); top-anchors + scrolls if tall.
+  // The extra paddingBottom (CONTENT_LIFT) nudges the whole block upward.
+  content: { flexGrow: 1, justifyContent: 'center', paddingBottom: CONTENT_LIFT },
   headerWrap: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingBottom: 4 },
   headerRow: {
     flexDirection: 'row',
@@ -329,11 +321,4 @@ const styles = StyleSheet.create({
   },
   keypadBed: { borderCurve: 'continuous' },
   keypadInner: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
-  keypadHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 4,
-    paddingBottom: 6,
-  },
 });

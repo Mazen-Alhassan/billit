@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -25,8 +27,8 @@ const SHEET_SPRING = { dampingRatio: 1, duration: 380, reduceMotion: ReduceMotio
 const SHEET_CLOSE = { duration: 200, reduceMotion: ReduceMotion.System } as const;
 const DRAG_RESET = { dampingRatio: 1, duration: 260, reduceMotion: ReduceMotion.System } as const;
 // Drag this far down (or flick) to dismiss
-const CLOSE_DISTANCE = 90;
-const CLOSE_VELOCITY = 0.6;
+const CLOSE_DISTANCE = 80;
+const CLOSE_VELOCITY = 0.5;
 
 interface BottomSheetProps {
   visible: boolean;
@@ -36,7 +38,8 @@ interface BottomSheetProps {
 
 /**
  * Modal bottom sheet: scrim fades in while the sheet glides up from the bottom
- * edge (no bounce). Drag the grabber down to dismiss, or tap the scrim.
+ * edge (no bounce). Drag the handle down to dismiss, or tap the scrim. Lifts
+ * above the keyboard so text inputs stay visible.
  */
 export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
   const { colors, radii, spacing, shadows } = useTheme();
@@ -69,8 +72,11 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
 
   const panResponder = useRef(
     PanResponder.create({
-      // Only claim clearly-downward drags from the grabber area
-      onMoveShouldSetPanResponder: (_, g) => g.dy > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+      // Claim the touch as soon as it lands on the handle, and keep claiming
+      // any downward drag — makes the swipe-to-dismiss reliable.
+      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 2,
       onPanResponderMove: (_, g) => {
         dragY.value = Math.max(0, g.dy);
       },
@@ -96,7 +102,10 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
 
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose}>
-      <View style={styles.root}>
+      <KeyboardAvoidingView
+        style={styles.root}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <Animated.View
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, scrimStyle]}
         >
@@ -116,10 +125,12 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
             sheetStyle,
           ]}
         >
-          {/* Drag handle — swipe down here to dismiss */}
+          {/* Drag handle — swipe down anywhere on this strip to dismiss */}
           <View
             {...panResponder.panHandlers}
-            style={[styles.grabberZone, { paddingTop: spacing.md }]}
+            style={styles.grabberZone}
+            accessibilityRole="adjustable"
+            accessibilityLabel="Drag down to close"
           >
             <View style={[styles.grabber, { backgroundColor: colors.separator }]} />
           </View>
@@ -135,7 +146,7 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
             {children}
           </ScrollView>
         </Animated.View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -150,10 +161,13 @@ const styles = StyleSheet.create({
   },
   grabberZone: {
     alignItems: 'center',
-    paddingBottom: 12,
+    justifyContent: 'center',
+    paddingTop: 12,
+    paddingBottom: 14,
+    minHeight: 44,
   },
   grabber: {
-    width: 36,
+    width: 40,
     height: 5,
     borderRadius: 3,
   },

@@ -9,11 +9,19 @@ interface ChipProps {
   label: string;
   selected?: boolean;
   disabled?: boolean;
+  /** Smaller padding + font, so a row of chips fits in tighter space */
+  compact?: boolean;
   onPress?: () => void;
 }
 
 /** Selectable preset chip (tip percentages). Selected = solid jade. */
-export function Chip({ label, selected = false, disabled = false, onPress }: ChipProps) {
+export function Chip({
+  label,
+  selected = false,
+  disabled = false,
+  compact = false,
+  onPress,
+}: ChipProps) {
   const { colors, radii, spacing, typography } = useTheme();
   const press = usePressScale(0.93);
 
@@ -35,8 +43,8 @@ export function Chip({ label, selected = false, disabled = false, onPress }: Chi
           {
             backgroundColor: selected ? colors.accent : colors.surfaceAlt,
             borderRadius: radii.pill,
-            paddingHorizontal: spacing.lg,
-            paddingVertical: spacing.sm + 2,
+            paddingHorizontal: compact ? spacing.md : spacing.lg,
+            paddingVertical: compact ? spacing.xs + 1 : spacing.sm + 2,
             opacity: disabled ? 0.4 : 1,
           },
           press.animatedStyle,
@@ -44,7 +52,7 @@ export function Chip({ label, selected = false, disabled = false, onPress }: Chi
       >
         <Text
           style={[
-            typography.subhead,
+            compact ? typography.footnote : typography.subhead,
             {
               color: selected ? colors.onAccent : colors.textSecondary,
               fontWeight: selected ? '600' : '500',

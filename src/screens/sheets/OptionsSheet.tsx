@@ -12,9 +12,9 @@ import type { RoundingMode } from '../../utils/engine';
 
 const ROUNDING_OPTIONS: { value: RoundingMode; label: string }[] = [
   { value: 'none', label: 'Exact' },
-  { value: 'roundTotalUp', label: 'Total ↑ $' },
-  { value: 'roundPerPersonUp', label: 'Each ↑ $' },
-  { value: 'roundTipToDollar', label: 'Tip → $' },
+  { value: 'roundTotalUp', label: 'Total' },
+  { value: 'roundPerPersonUp', label: 'Each' },
+  { value: 'roundTipToDollar', label: 'Tip' },
 ];
 
 /** Common real-world rates; values are the raw text the rate field expects. */
@@ -120,11 +120,12 @@ export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: 
           <Text style={[typography.label, { color: colors.textTertiary }]}>
             Rounding{evenMode ? '' : ' · even splits only'}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             {ROUNDING_OPTIONS.map(({ value, label }) => (
               <Chip
                 key={value}
                 label={label}
+                compact
                 selected={state.rounding === value}
                 disabled={!evenMode}
                 onPress={() => dispatch({ type: 'setRounding', value })}

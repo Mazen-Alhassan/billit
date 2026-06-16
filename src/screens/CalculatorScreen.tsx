@@ -32,15 +32,15 @@ import { ShareSheet } from './sheets/ShareSheet';
 
 const TIP_PRESETS = [15, 18, 20, 25];
 
-// ⬇️ MANUAL KNOB: gap between the top bar and the calculator block.
-// 0 = pinned right under the header; bigger = pushed further down. No negatives
-// needed now — the content is top-anchored.
-const CONTENT_DROP = 8;
+// ↕️ MANUAL KNOB: vertical nudge for the calculator block (translateY).
+// Positive = move DOWN, negative = move UP. 0 = pinned right under the header.
+// Works both ways now (no padding clamping).
+const CONTENT_DROP = 10;
 
 // 🌿 Ambient jade glow at the bottom. Higher alpha = more visible; keep it low
 // for the "calm money" feel. GLOW_HEIGHT is the fraction of the screen it covers.
 const GLOW_ALPHA = { light: 0.1, dark: 0.16 } as const;
-const GLOW_HEIGHT = '46%';
+const GLOW_HEIGHT = '50%';
 
 /** "#0F8A62" + alpha → "rgba(15,138,98,alpha)" */
 function accentGlow(hex: string, alpha: number): string {
@@ -155,6 +155,11 @@ export function CalculatorScreen({
             maxWidth: MAX_CONTENT_WIDTH,
             width: '100%',
             alignSelf: 'center',
+            // CONTENT_DROP only nudges the no-keypad view; when the keypad is up
+            // the layout is left exactly as it was (it already fits nicely).
+            transform: [{ translateY: keypadOpen ? 0 : CONTENT_DROP }],
+            // Clear the floating settle bar so a long split doesn't hide behind it
+            paddingBottom: showSettleBar ? 104 : 24,
           },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -391,15 +396,10 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
   flex: { flex: 1 },
-  // Calculator block is top-anchored under the header (CONTENT_DROP = the gap),
-  // leaving the bottom free for the summary bar / ambient glow. Big paddingBottom
-  // keeps a long split from hiding behind the floating bar when it scrolls.
-  content: {
-    flexGrow: 1,
-    justifyContent: 'flex-start',
-    paddingTop: CONTENT_DROP,
-    paddingBottom: 132,
-  },
+  // Calculator block is centered in the space below the header. The vertical
+  // nudge (CONTENT_DROP) and bottom clearance are applied inline since they
+  // depend on the keypad/settle-bar state.
+  content: { flexGrow: 1, justifyContent: 'center' },
   headerWrap: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingBottom: 4 },
   headerRow: {
     flexDirection: 'row',
@@ -410,6 +410,26 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 2 },
   chipRow: { flexDirection: 'row', justifyContent: 'center' },
   niceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  splitHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  peopleWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  personTile: {
+    flexGrow: 1,
+    flexBasis: '30%',
+    alignItems: 'center',
+    borderCurve: 'continuous',
+  },
+  unevenRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 2,
+  },
+  keypadBed: { borderCurve: 'continuous' },
+  keypadInner: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   settleWrap: {
     position: 'absolute',
     left: 0,
@@ -437,24 +457,4 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderCurve: 'continuous',
   },
-  splitHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  peopleWrap: { flexDirection: 'row', flexWrap: 'wrap' },
-  personTile: {
-    flexGrow: 1,
-    flexBasis: '30%',
-    alignItems: 'center',
-    borderCurve: 'continuous',
-  },
-  unevenRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 2,
-  },
-  keypadBed: { borderCurve: 'continuous' },
-  keypadInner: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
 });

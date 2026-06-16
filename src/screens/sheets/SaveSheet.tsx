@@ -5,6 +5,7 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { nextId, useCalculator } from '../../state/CalculatorContext';
 import { getHistoryStore } from '../../storage/history';
+import { addIous } from '../../storage/ledger';
 import { useTheme } from '../../theme';
 
 export function SaveSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -36,6 +37,19 @@ export function SaveSheet({ visible, onClose }: { visible: boolean; onClose: () 
       breakdown: results.perPerson.map((p) => ({ name: p.displayName, owesCents: p.owesCents })),
       snapshot: { ...state, placeName },
     });
+    // Everyone other than you (the payer, person #1) owes you their share — log
+    // it to the IOU ledger so the empty calculator can remind you later.
+    await addIous(
+      results.perPerson
+        .slice(1)
+        .filter((p) => p.owesCents > 0)
+        .map((p) => ({
+          name: p.displayName,
+          amountCents: p.owesCents,
+          currencyCode: state.currencyCode,
+          placeName: placeName || null,
+        })),
+    );
     setSaved(true);
     setTimeout(onClose, 650);
   };

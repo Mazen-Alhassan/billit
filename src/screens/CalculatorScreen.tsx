@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -16,11 +15,14 @@ import { Avatar } from '../components/Avatar';
 import { Card } from '../components/Card';
 import { Chip } from '../components/Chip';
 import { Keypad } from '../components/Keypad';
+import { LivingGlow } from '../components/LivingGlow';
 import { NumberInput } from '../components/NumberInput';
+import { OutstandingDebts } from '../components/OutstandingDebts';
 import { Stepper } from '../components/Stepper';
 import { MAX_CONTENT_WIDTH } from '../constants';
 import { useCalculator } from '../state/CalculatorContext';
 import { useNav } from '../state/NavContext';
+import { loadIous, type Iou } from '../storage/ledger';
 import { useTheme } from '../theme';
 import { minorUnitsToText } from '../utils/currency';
 import { suggestNiceTotal } from '../utils/fairness';
@@ -32,23 +34,16 @@ import { ShareSheet } from './sheets/ShareSheet';
 
 const TIP_PRESETS = [15, 18, 20, 25];
 
-// ↕️ MANUAL KNOB: vertical nudge for the calculator block (translateY).
-// Positive = move DOWN, negative = move UP. 0 = pinned right under the header.
-// Works both ways now (no padding clamping).
-const CONTENT_DROP = 10;
+// ↕️ MANUAL KNOB: extra gap below the header when the keypad is CLOSED.
+// 0 = content centers itself (or sits at the top + scrolls when it's tall, e.g.
+// many people). Bigger = pushed further down. Can't clip — the ScrollView uses
+// centerContent, so a long split always scrolls instead of hiding under the bar.
+const CONTENT_DROP = 0;
 
 // 🌿 Ambient jade glow at the bottom. Higher alpha = more visible; keep it low
 // for the "calm money" feel. GLOW_HEIGHT is the fraction of the screen it covers.
 const GLOW_ALPHA = { light: 0.1, dark: 0.16 } as const;
 const GLOW_HEIGHT = '50%';
-
-/** "#0F8A62" + alpha → "rgba(15,138,98,alpha)" */
-function accentGlow(hex: string, alpha: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
 
 export type CalculatorSheet = 'customtip' | 'options' | 'person' | 'save' | 'share' | null;
 
@@ -68,6 +63,15 @@ export function CalculatorScreen({
   const [personId, setPersonId] = useState<string | null>(null);
   // Keypad stays hidden until the Bill field is tapped (demo links open it for screenshots)
   const [keypadOpen, setKeypadOpen] = useState(initialKeypadOpen);
+
+  // IOU ledger for the empty-state "who owes you" panel
+  const [ious, setIous] = useState<Iou[]>([]);
+  const reloadLedger = useCallback(() => {
+    loadIous()
+      .then(setIous)
+      .catch(() => {});
+  }, []);
+  useEffect(reloadLedger, [reloadLedger]);
 
   const itemsMode = state.splitMode === 'items';
   const customActive = state.tipType === 'flat' || !TIP_PRESETS.includes(state.tipPercent);
@@ -107,6 +111,8 @@ export function CalculatorScreen({
     ? `split between ${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}`
     : `total · ${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}`;
   const showSettleBar = results.totalCents > 0 && !keypadOpen;
+  // Empty state (no bill yet, keypad down) → show the "who owes you" ledger
+  const showLedger = results.totalCents === 0 && !keypadOpen;
 
   return (
     <View
@@ -115,12 +121,8 @@ export function CalculatorScreen({
         { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 32) },
       ]}
     >
-      {/* Ambient jade glow anchored to the bottom — sits behind all content */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[accentGlow(colors.accent, 0), accentGlow(colors.accent, GLOW_ALPHA[scheme])]}
-        style={[styles.glow, { height: GLOW_HEIGHT }]}
-      />
+      {/* Living jade glow — breathes and drifts behind all content */}
+      <LivingGlow color={colors.accent} alpha={GLOW_ALPHA[scheme]} height={GLOW_HEIGHT} />
 
       {/* Header — pinned at the top; everything else sits below it */}
       <View style={[styles.headerWrap, { paddingHorizontal: spacing.xl }]}>
@@ -147,21 +149,20 @@ export function CalculatorScreen({
 
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[
-          styles.content,
-          {
-            paddingHorizontal: spacing.xl,
-            gap: spacing.md,
-            maxWidth: MAX_CONTENT_WIDTH,
-            width: '100%',
-            alignSelf: 'center',
-            // CONTENT_DROP only nudges the no-keypad view; when the keypad is up
-            // the layout is left exactly as it was (it already fits nicely).
-            transform: [{ translateY: keypadOpen ? 0 : CONTENT_DROP }],
-            // Clear the floating settle bar so a long split doesn't hide behind it
-            paddingBottom: showSettleBar ? 104 : 24,
-          },
-        ]}
+        // centerContent: centers a short calculator, but a tall one (many people)
+        // scrolls from the top instead of clipping the total under the header.
+        centerContent
+        contentContainerStyle={{
+          paddingHorizontal: spacing.xl,
+          gap: spacing.md,
+          maxWidth: MAX_CONTENT_WIDTH,
+          width: '100%',
+          alignSelf: 'center',
+          // Optional gap below the header (only when the keypad is down)
+          paddingTop: keypadOpen ? 0 : CONTENT_DROP,
+          // Clear the floating settle bar so a long split doesn't hide behind it
+          paddingBottom: showSettleBar ? 104 : insets.bottom + 16,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         {/* Hero */}
@@ -281,6 +282,16 @@ export function CalculatorScreen({
             <Ionicons name="chevron-forward" size={14} color={colors.accent} />
           </Pressable>
         </Card>
+
+        {/* Empty-state "who owes you" ledger, filling the space below the split */}
+        {showLedger ? (
+          <Animated.View
+            entering={FadeIn.duration(280).reduceMotion(ReduceMotion.System)}
+            style={styles.ledger}
+          >
+            <OutstandingDebts ious={ious} onChanged={reloadLedger} />
+          </Animated.View>
+        ) : null}
       </ScrollView>
 
       {/* Contextual settle bar floating in the bottom glow */}
@@ -381,7 +392,13 @@ export function CalculatorScreen({
           setPersonId(null);
         }}
       />
-      <SaveSheet visible={sheet === 'save'} onClose={() => setSheet(null)} />
+      <SaveSheet
+        visible={sheet === 'save'}
+        onClose={() => {
+          setSheet(null);
+          reloadLedger(); // a saved split may have created new IOUs
+        }}
+      />
       <ShareSheet visible={sheet === 'share'} onClose={() => setSheet(null)} />
     </View>
   );
@@ -389,17 +406,9 @@ export function CalculatorScreen({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  glow: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
   flex: { flex: 1 },
-  // Calculator block is centered in the space below the header. The vertical
-  // nudge (CONTENT_DROP) and bottom clearance are applied inline since they
-  // depend on the keypad/settle-bar state.
-  content: { flexGrow: 1, justifyContent: 'center' },
+  // The empty-state ledger gets a little breathing room above it
+  ledger: { marginTop: 8 },
   headerWrap: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingBottom: 4 },
   headerRow: {
     flexDirection: 'row',

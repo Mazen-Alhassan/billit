@@ -38,7 +38,7 @@ const TIP_PRESETS = [15, 18, 20, 25];
 // 0 = content centers itself (or sits at the top + scrolls when it's tall, e.g.
 // many people). Bigger = pushed further down. Can't clip — the ScrollView uses
 // centerContent, so a long split always scrolls instead of hiding under the bar.
-const CONTENT_DROP = 0;
+const CONTENT_DROP = 20;
 
 // 🔻 Space reserved under the split so it never hides behind the floating Share
 // bar. Lower this if you want a few more people to fit before it starts to

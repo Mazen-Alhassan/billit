@@ -1,6 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  PanResponder,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import Animated, {
+  ReduceMotion,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomSheet } from '../components/BottomSheet';
@@ -34,9 +50,45 @@ export function HistoryScreen() {
   const { back, navigate } = useNav();
   const { colors, spacing, typography } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
 
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [selected, setSelected] = useState<HistoryEntry | null>(null);
+
+  // Edge-swipe back: drag from the far-left edge toward the right to exit.
+  // Only horizontal drags starting within EDGE px are claimed, so the back
+  // arrow, the entry taps, and vertical scrolling all keep working.
+  const dragX = useSharedValue(0);
+  const backRef = useRef(back);
+  backRef.current = back;
+  const screenStyle = useAnimatedStyle(() => ({ transform: [{ translateX: dragX.value }] }));
+
+  const swipe = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, g) =>
+        g.x0 < 28 && g.dx > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_, g) => {
+        dragX.value = Math.max(0, g.dx);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dx > 90 || g.vx > 0.4) {
+          dragX.value = withTiming(
+            screenWidth,
+            { duration: 180, reduceMotion: ReduceMotion.System },
+            (done) => {
+              if (done) runOnJS(backRef.current)();
+            },
+          );
+        } else {
+          dragX.value = withTiming(0, { duration: 220, reduceMotion: ReduceMotion.System });
+        }
+      },
+      onPanResponderTerminate: () => {
+        dragX.value = withTiming(0, { duration: 220, reduceMotion: ReduceMotion.System });
+      },
+    }),
+  ).current;
 
   const refresh = useCallback(() => {
     getHistoryStore()
@@ -79,10 +131,12 @@ export function HistoryScreen() {
   };
 
   return (
-    <View
+    <Animated.View
+      {...swipe.panHandlers}
       style={[
         styles.root,
         { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 32) },
+        screenStyle,
       ]}
     >
       <ScrollView
@@ -137,7 +191,7 @@ export function HistoryScreen() {
 
       {/* dropBy trims the sheet's bottom padding → Delete sits closer to the
           bottom edge. Bigger = lower (capped at the home-indicator inset). */}
-      <BottomSheet visible={selected !== null} onClose={() => setSelected(null)} dropBy={80}>
+      <BottomSheet visible={selected !== null} onClose={() => setSelected(null)} dropBy={70}>
         {selected ? (
           <View style={{ gap: spacing.lg }}>
             <View style={{ gap: 2 }}>
@@ -183,7 +237,7 @@ export function HistoryScreen() {
           <View />
         )}
       </BottomSheet>
-    </View>
+    </Animated.View>
   );
 }
 

@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
 import { StyleSheet, type DimensionValue } from 'react-native';
 import Animated, {
@@ -9,91 +8,97 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-
-/** "#0F8A62" + alpha → "rgba(15,138,98,alpha)" */
-function rgba(hex: string, alpha: number): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 interface LivingGlowProps {
   /** Jade hex, e.g. theme accent */
   color: string;
-  /** Peak opacity of the glow at the very bottom */
+  /** Peak opacity at the centre of each light pool */
   alpha: number;
-  /** How far up the screen it reaches */
+  /** How far up the screen the glow reaches */
   height: DimensionValue;
 }
 
+/** One soft radial pool of jade light anchored to the bottom edge. */
+function Pool({
+  id,
+  color,
+  alpha,
+  cx,
+  r,
+}: {
+  id: string;
+  color: string;
+  alpha: number;
+  cx: string;
+  r: string;
+}) {
+  return (
+    <Svg width="100%" height="100%">
+      <Defs>
+        <RadialGradient id={id} cx={cx} cy="108%" r={r}>
+          <Stop offset="0" stopColor={color} stopOpacity={alpha} />
+          <Stop offset="0.55" stopColor={color} stopOpacity={alpha * 0.45} />
+          <Stop offset="1" stopColor={color} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+const slowLoop = (duration: number) =>
+  withRepeat(
+    withTiming(1, {
+      duration,
+      easing: Easing.inOut(Easing.ease),
+      reduceMotion: ReduceMotion.System,
+    }),
+    -1,
+    true,
+    undefined,
+    ReduceMotion.System,
+  );
+
 /**
- * Ambient "calm money" glow anchored to the bottom. Two jade gradient layers
- * breathe and drift on slow, offset loops so the light feels alive rather than
- * painted on. Respects Reduce Motion (settles to a gentle static glow).
+ * Ambient "calm money" glow: two soft radial light pools that drift across each
+ * other and breathe on slow, offset loops. Radial falloff keeps the light
+ * smooth and edgeless. Honours Reduce Motion (settles to a still glow).
  */
 export function LivingGlow({ color, alpha, height }: LivingGlowProps) {
-  const t1 = useSharedValue(0);
-  const t2 = useSharedValue(0);
+  const a = useSharedValue(0);
+  const b = useSharedValue(0);
 
   useEffect(() => {
-    t1.value = withRepeat(
-      withTiming(1, {
-        duration: 5200,
-        easing: Easing.inOut(Easing.sin),
-        reduceMotion: ReduceMotion.System,
-      }),
-      -1,
-      true,
-      undefined,
-      ReduceMotion.System,
-    );
-    t2.value = withRepeat(
-      withTiming(1, {
-        duration: 7600,
-        easing: Easing.inOut(Easing.sin),
-        reduceMotion: ReduceMotion.System,
-      }),
-      -1,
-      true,
-      undefined,
-      ReduceMotion.System,
-    );
-  }, [t1, t2]);
+    a.value = slowLoop(9000);
+    b.value = slowLoop(12500);
+  }, [a, b]);
 
-  // Back layer: a broad swell that rises and brightens
-  const backStyle = useAnimatedStyle(() => ({
-    opacity: 0.55 + 0.45 * t1.value,
-    transform: [{ translateY: 16 - 22 * t1.value }, { scaleX: 1.15 + 0.18 * t1.value }],
+  // Left pool: drifts right and swells gently
+  const left = useAnimatedStyle(() => ({
+    opacity: 0.65 + 0.35 * a.value,
+    transform: [{ translateX: -26 + 52 * a.value }, { scale: 1 + 0.1 * a.value }],
   }));
-  // Front layer: a tighter pool of light that drifts side to side
-  const frontStyle = useAnimatedStyle(() => ({
-    opacity: 0.4 + 0.35 * t2.value,
-    transform: [{ translateX: -34 + 68 * t2.value }, { translateY: 10 - 14 * t2.value }],
+  // Right pool: counter-drifts on its own, slower rhythm
+  const right = useAnimatedStyle(() => ({
+    opacity: 0.55 + 0.4 * b.value,
+    transform: [{ translateX: 30 - 60 * b.value }, { scale: 1.08 - 0.08 * b.value }],
   }));
 
   return (
-    <Animated.View pointerEvents="none" style={[styles.layer, { height }]}>
-      <Animated.View style={[StyleSheet.absoluteFill, backStyle]}>
-        <LinearGradient
-          colors={[rgba(color, 0), rgba(color, alpha)]}
-          style={StyleSheet.absoluteFill}
-        />
+    <Animated.View pointerEvents="none" style={[styles.wrap, { height }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, left]}>
+        <Pool id="glowL" color={color} alpha={alpha} cx="34%" r="62%" />
       </Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, frontStyle]}>
-        <LinearGradient
-          colors={[rgba(color, 0), rgba(color, alpha * 0.9)]}
-          start={{ x: 0.5, y: 0.2 }}
-          end={{ x: 0.5, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
+      <Animated.View style={[StyleSheet.absoluteFill, right]}>
+        <Pool id="glowR" color={color} alpha={alpha * 0.85} cx="68%" r="58%" />
       </Animated.View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  layer: {
+  wrap: {
     position: 'absolute',
     left: 0,
     right: 0,

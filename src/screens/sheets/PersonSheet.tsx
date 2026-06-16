@@ -59,7 +59,9 @@ export function PersonSheet({ visible, personId, onClose }: PersonSheetProps) {
   const preview = name.trim() || (editing ? displayNameFor(editing, editingIndex) : 'New person');
 
   return (
-    <BottomSheet visible={visible} onClose={onClose}>
+    // dropBy trims the sheet's bottom padding so there's less empty space below
+    // the buttons while the keyboard is up.
+    <BottomSheet visible={visible} onClose={onClose} dropBy={spacing.xl}>
       <View style={{ gap: spacing.lg }}>
         <View style={[styles.titleRow, { gap: spacing.md }]}>
           <Avatar name={preview} size="lg" />

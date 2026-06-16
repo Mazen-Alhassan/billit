@@ -10,6 +10,10 @@ import { useCalculator } from '../../state/CalculatorContext';
 import { useTheme } from '../../theme';
 import { buildShareText } from '../../utils/shareSummary';
 
+// ⬇️ MANUAL KNOB: slide the whole "Share the split" sheet down. Bigger = lower.
+// Safe up to ~32; beyond that the buttons start reaching the home indicator.
+const SHEET_DROP = 28;
+
 export function ShareSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { state, results, format } = useCalculator();
   const { spacing, typography, colors } = useTheme();
@@ -59,7 +63,7 @@ export function ShareSheet({ visible, onClose }: { visible: boolean; onClose: ()
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose}>
+    <BottomSheet visible={visible} onClose={onClose} dropBy={SHEET_DROP}>
       <View style={{ gap: spacing.lg }}>
         <Text style={[typography.heading, { color: colors.textPrimary }]}>Share the split</Text>
         <View style={styles.preview}>
@@ -70,7 +74,9 @@ export function ShareSheet({ visible, onClose }: { visible: boolean; onClose: ()
           onPress={shareImage}
           disabled={busy || Platform.OS === 'web'}
         />
-        <Button title="Share as text" variant="secondary" onPress={shareText} />
+        <View style={{ marginTop: -10 }}>
+          <Button title="Share as text" variant="secondary" onPress={shareText} />
+        </View>
       </View>
     </BottomSheet>
   );

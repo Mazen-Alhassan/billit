@@ -25,6 +25,8 @@ export interface CalculatorSnapshot {
   tipFlatText: string;
   tipBase: TipBase;
   rounding: RoundingMode;
+  /** When on, the main screen shows a one-tap "round the total to a nice number" */
+  roundUpSuggestion: boolean;
   tipDistribution: TipDistribution;
   splitMode: SplitMode;
   people: Person[];
@@ -61,6 +63,7 @@ export function defaultSnapshot(): CalculatorSnapshot {
     tipFlatText: '',
     tipBase: 'preTax',
     rounding: 'none',
+    roundUpSuggestion: false,
     tipDistribution: 'proportional',
     splitMode: 'even',
     people: [{ id: 'p1', name: 'You' }],

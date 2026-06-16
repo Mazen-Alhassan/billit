@@ -41,6 +41,7 @@ type Action =
   | { type: 'setCustomTip'; tipType: 'percent' | 'flat'; percent: number; flatText: string }
   | { type: 'setTipBase'; value: TipBase }
   | { type: 'setRounding'; value: RoundingMode }
+  | { type: 'setRoundUpSuggestion'; value: boolean }
   | { type: 'setTipDistribution'; value: TipDistribution }
   | { type: 'setSplitMode'; value: SplitMode }
   | { type: 'setTaxText'; value: string }
@@ -109,6 +110,8 @@ function reducer(state: CalculatorSnapshot, action: Action): CalculatorSnapshot 
       return { ...state, tipBase: action.value };
     case 'setRounding':
       return { ...state, rounding: action.value };
+    case 'setRoundUpSuggestion':
+      return { ...state, roundUpSuggestion: action.value };
     case 'setTipDistribution':
       return { ...state, tipDistribution: action.value };
     case 'setSplitMode':

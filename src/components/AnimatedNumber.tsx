@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Text, useWindowDimensions, View, type TextStyle } from 'react-native';
 import Animated, {
+  Easing,
   FadeInDown,
   FadeOut,
   LinearTransition,
@@ -59,9 +60,10 @@ export function AnimatedNumber({
 
   return (
     <Animated.View
-      layout={LinearTransition.springify()
-        .damping(34)
-        .stiffness(240)
+      // Repositioning (e.g. the hero sliding up when the keypad opens) uses a
+      // crisp ease-out — no spring bounce. The digit roll below stays springy.
+      layout={LinearTransition.duration(200)
+        .easing(Easing.out(Easing.cubic))
         .reduceMotion(ReduceMotion.System)}
       accessible
       accessibilityRole="text"

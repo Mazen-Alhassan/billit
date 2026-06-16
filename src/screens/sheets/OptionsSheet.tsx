@@ -5,6 +5,7 @@ import { Chip } from '../../components/Chip';
 import { Keypad } from '../../components/Keypad';
 import { NumberInput } from '../../components/NumberInput';
 import { SegmentedControl } from '../../components/SegmentedControl';
+import { Toggle } from '../../components/Toggle';
 import { useCalculator } from '../../state/CalculatorContext';
 import { useTheme } from '../../theme';
 import { SUPPORTED_CURRENCIES } from '../../utils/currency';
@@ -63,11 +64,12 @@ export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: 
           />
           {rateMode ? (
             <>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+              <View style={{ flexDirection: 'row', gap: spacing.xs }}>
                 {TAX_RATE_PRESETS.map((rate) => (
                   <Chip
                     key={rate}
                     label={`${rate}%`}
+                    compact
                     selected={state.taxRateText === rate}
                     onPress={() => dispatch({ type: 'setTaxRateText', value: rate })}
                   />
@@ -135,6 +137,29 @@ export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: 
           <Text style={[typography.footnote, { color: colors.textTertiary }]}>
             Rounding always works in your server&apos;s favor — the difference goes to the tip.
           </Text>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingTop: spacing.xs,
+            }}
+          >
+            <View style={{ flex: 1, paddingRight: spacing.md }}>
+              <Text style={[typography.subhead, { color: colors.textPrimary, fontWeight: '600' }]}>
+                Suggest a round total
+              </Text>
+              <Text style={[typography.footnote, { color: colors.textTertiary }]}>
+                Show a one-tap “round up to a nice number” on the main screen.
+              </Text>
+            </View>
+            <Toggle
+              value={state.roundUpSuggestion}
+              onValueChange={(v) => dispatch({ type: 'setRoundUpSuggestion', value: v })}
+              accessibilityLabel="Suggest a round total"
+            />
+          </View>
         </View>
       </View>
     </BottomSheet>

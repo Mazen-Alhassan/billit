@@ -1,7 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { ReduceMotion, SlideInDown, SlideOutDown } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
+  SlideInDown,
+  SlideOutDown,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedNumber } from '../components/AnimatedNumber';
@@ -25,9 +32,23 @@ import { ShareSheet } from './sheets/ShareSheet';
 
 const TIP_PRESETS = [15, 18, 20, 25];
 
-// ⬆️ MANUAL KNOB: how high the centered calculator block sits. Bigger = higher
-// up the screen, smaller = lower. Tweak this one number to taste.
-const CONTENT_LIFT = 88;
+// ⬇️ MANUAL KNOB: gap between the top bar and the calculator block.
+// 0 = pinned right under the header; bigger = pushed further down. No negatives
+// needed now — the content is top-anchored.
+const CONTENT_DROP = 8;
+
+// 🌿 Ambient jade glow at the bottom. Higher alpha = more visible; keep it low
+// for the "calm money" feel. GLOW_HEIGHT is the fraction of the screen it covers.
+const GLOW_ALPHA = { light: 0.1, dark: 0.16 } as const;
+const GLOW_HEIGHT = '46%';
+
+/** "#0F8A62" + alpha → "rgba(15,138,98,alpha)" */
+function accentGlow(hex: string, alpha: number): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 export type CalculatorSheet = 'customtip' | 'options' | 'person' | 'save' | 'share' | null;
 
@@ -40,7 +61,7 @@ export function CalculatorScreen({
 }) {
   const { state, results, dispatch, currency, format } = useCalculator();
   const { navigate } = useNav();
-  const { colors, spacing, radii, typography } = useTheme();
+  const { colors, spacing, radii, typography, shadows, scheme } = useTheme();
   const insets = useSafeAreaInsets();
 
   const [sheet, setSheet] = useState<CalculatorSheet>(initialSheet);
@@ -62,8 +83,10 @@ export function CalculatorScreen({
   if (results.taxCents > 0) heroParts.push(`${format(results.taxCents)} tax incl.`);
   heroParts.push(`${format(results.tipCents)} tip`);
 
-  // Fairness: one-tap "round the total up to a nice number" (the gap is tip)
-  const nice = suggestNiceTotal(results.totalCents, 10 ** currency.digits);
+  // Fairness: one-tap "round the total up to a nice number" (opt-in via Options)
+  const nice = state.roundUpSuggestion
+    ? suggestNiceTotal(results.totalCents, 10 ** currency.digits)
+    : null;
   const applyNiceTotal = (targetCents: number) => {
     const flat = Math.max(0, targetCents - results.billCents);
     dispatch({
@@ -74,6 +97,17 @@ export function CalculatorScreen({
     });
   };
 
+  // Contextual settle bar: fills the bottom space once there's a bill, with the
+  // headline number + a one-tap Share. Hidden when empty (calm glow) or typing.
+  const evenSplit = state.splitMode === 'even';
+  const eachCents = results.perPerson[0]?.owesCents ?? 0;
+  const peopleCount = state.people.length;
+  const settlePrimary = evenSplit ? `${format(eachCents)} each` : `${format(results.totalCents)}`;
+  const settleSecondary = evenSplit
+    ? `split between ${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}`
+    : `total · ${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}`;
+  const showSettleBar = results.totalCents > 0 && !keypadOpen;
+
   return (
     <View
       style={[
@@ -81,6 +115,13 @@ export function CalculatorScreen({
         { backgroundColor: colors.background, paddingTop: Math.max(insets.top, 32) },
       ]}
     >
+      {/* Ambient jade glow anchored to the bottom — sits behind all content */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[accentGlow(colors.accent, 0), accentGlow(colors.accent, GLOW_ALPHA[scheme])]}
+        style={[styles.glow, { height: GLOW_HEIGHT }]}
+      />
+
       {/* Header — pinned at the top; everything else sits below it */}
       <View style={[styles.headerWrap, { paddingHorizontal: spacing.xl }]}>
         <View style={styles.headerRow}>
@@ -150,19 +191,24 @@ export function CalculatorScreen({
           <Chip label={customLabel} selected={customActive} onPress={() => setSheet('customtip')} />
         </View>
 
-        {/* Round-up suggestion (fairness) */}
+        {/* Round-up suggestion (opt-in via Bill options → Rounding) */}
         {nice ? (
-          <Pressable
-            style={[styles.niceRow, { gap: spacing.xs }]}
-            onPress={() => applyNiceTotal(nice.targetCents)}
-            accessibilityRole="button"
-            accessibilityLabel={`Round total up to ${format(nice.targetCents)}`}
+          <Animated.View
+            entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)}
+            exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.System)}
           >
-            <Ionicons name="sparkles-outline" size={15} color={colors.accent} />
-            <Text style={[typography.subhead, { color: colors.accent, fontWeight: '600' }]}>
-              Round up to {format(nice.targetCents)} · +{format(nice.deltaCents)} tip
-            </Text>
-          </Pressable>
+            <Pressable
+              style={[styles.niceRow, { gap: spacing.xs }]}
+              onPress={() => applyNiceTotal(nice.targetCents)}
+              accessibilityRole="button"
+              accessibilityLabel={`Round total up to ${format(nice.targetCents)}`}
+            >
+              <Ionicons name="sparkles-outline" size={15} color={colors.accent} />
+              <Text style={[typography.subhead, { color: colors.accent, fontWeight: '600' }]}>
+                Round up to {format(nice.targetCents)} · +{format(nice.deltaCents)} tip
+              </Text>
+            </Pressable>
+          </Animated.View>
         ) : null}
 
         {/* Split */}
@@ -232,6 +278,58 @@ export function CalculatorScreen({
         </Card>
       </ScrollView>
 
+      {/* Contextual settle bar floating in the bottom glow */}
+      {showSettleBar ? (
+        <View
+          pointerEvents="box-none"
+          style={[styles.settleWrap, { bottom: Math.max(insets.bottom, spacing.md) }]}
+        >
+          <Animated.View
+            entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)}
+            exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.System)}
+            style={[
+              styles.settleBar,
+              { backgroundColor: colors.surface, borderRadius: radii.xl },
+              shadows.floating,
+            ]}
+          >
+            <View style={styles.settleText}>
+              <Text
+                style={[typography.headline, { color: colors.textPrimary }]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.3}
+              >
+                {settlePrimary}
+              </Text>
+              <Text
+                style={[typography.footnote, { color: colors.textTertiary }]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.3}
+              >
+                {settleSecondary}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => setSheet('share')}
+              style={[
+                styles.settleCta,
+                { backgroundColor: colors.accent, borderRadius: radii.pill },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Share the split"
+            >
+              <Ionicons name="share-outline" size={18} color={colors.onAccent} />
+              <Text
+                style={[typography.subhead, { color: colors.onAccent, fontWeight: '700' }]}
+                maxFontSizeMultiplier={1.3}
+              >
+                Share
+              </Text>
+            </Pressable>
+          </Animated.View>
+        </View>
+      ) : null}
+
       {/* Tap anywhere around the keypad to dismiss it */}
       {keypadOpen && !itemsMode ? (
         <Pressable
@@ -286,11 +384,22 @@ export function CalculatorScreen({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  glow: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   flex: { flex: 1 },
-  // Center the calculator in the space below the pinned header (fills the
-  // room freed by the no-longer-docked keypad); top-anchors + scrolls if tall.
-  // The extra paddingBottom (CONTENT_LIFT) nudges the whole block upward.
-  content: { flexGrow: 1, justifyContent: 'center', paddingBottom: CONTENT_LIFT },
+  // Calculator block is top-anchored under the header (CONTENT_DROP = the gap),
+  // leaving the bottom free for the summary bar / ambient glow. Big paddingBottom
+  // keeps a long split from hiding behind the floating bar when it scrolls.
+  content: {
+    flexGrow: 1,
+    justifyContent: 'flex-start',
+    paddingTop: CONTENT_DROP,
+    paddingBottom: 132,
+  },
   headerWrap: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingBottom: 4 },
   headerRow: {
     flexDirection: 'row',
@@ -301,6 +410,33 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 2 },
   chipRow: { flexDirection: 'row', justifyContent: 'center' },
   niceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  settleWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  settleBar: {
+    width: '100%',
+    maxWidth: MAX_CONTENT_WIDTH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingLeft: 20,
+    paddingRight: 12,
+    borderCurve: 'continuous',
+  },
+  settleText: { flex: 1, paddingRight: 12 },
+  settleCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderCurve: 'continuous',
+  },
   splitHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

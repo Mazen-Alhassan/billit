@@ -34,6 +34,11 @@ interface BottomSheetProps {
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
+  /**
+   * Slide the whole sheet down by this many px (by trimming its bottom
+   * padding). Capped so the content never goes under the home indicator.
+   */
+  dropBy?: number;
 }
 
 /**
@@ -41,7 +46,7 @@ interface BottomSheetProps {
  * edge (no bounce). Drag the handle down to dismiss, or tap the scrim. Lifts
  * above the keyboard so text inputs stay visible.
  */
-export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
+export function BottomSheet({ visible, onClose, children, dropBy = 0 }: BottomSheetProps) {
   const { colors, radii, spacing, shadows } = useTheme();
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
@@ -140,7 +145,9 @@ export function BottomSheet({ visible, onClose, children }: BottomSheetProps) {
             bounces={false}
             contentContainerStyle={{
               paddingHorizontal: spacing.xl,
-              paddingBottom: insets.bottom + spacing.xl,
+              // Trimming bottom padding slides the whole (bottom-anchored) sheet
+              // down; never trim past the home-indicator inset.
+              paddingBottom: Math.max(insets.bottom, insets.bottom + spacing.xl - dropBy),
             }}
           >
             {children}

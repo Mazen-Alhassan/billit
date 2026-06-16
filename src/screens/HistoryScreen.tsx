@@ -31,6 +31,9 @@ import { useTheme } from '../theme';
 import { formatMinorUnits } from '../utils/currency';
 import { buildShareText } from '../utils/shareSummary';
 
+// ⏱️ How fast the screen slides off when you swipe back. Lower = snappier.
+const SWIPE_OUT_MS = 120;
+
 function dateLabel(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString('en-US', {
     weekday: 'short',
@@ -75,7 +78,7 @@ export function HistoryScreen() {
         if (g.dx > 90 || g.vx > 0.4) {
           dragX.value = withTiming(
             screenWidth,
-            { duration: 180, reduceMotion: ReduceMotion.System },
+            { duration: SWIPE_OUT_MS, reduceMotion: ReduceMotion.System },
             (done) => {
               if (done) runOnJS(backRef.current)();
             },

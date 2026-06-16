@@ -61,28 +61,29 @@ const slowLoop = (duration: number) =>
   );
 
 /**
- * Ambient "calm money" glow: two soft radial light pools that drift across each
- * other and breathe on slow, offset loops. Radial falloff keeps the light
- * smooth and edgeless. Honours Reduce Motion (settles to a still glow).
+ * Ambient "calm money" glow: two soft radial light pools whose brightness
+ * cross-fades so the light gently sways left↔right, plus a slow breath. Nothing
+ * moves horizontally, so the radial canvases never expose an edge. Radial
+ * falloff keeps it smooth; honours Reduce Motion (settles to a still glow).
  */
 export function LivingGlow({ color, alpha, height }: LivingGlowProps) {
-  const a = useSharedValue(0);
-  const b = useSharedValue(0);
+  const a = useSharedValue(0); // drives the left↔right brightness sway
+  const b = useSharedValue(0); // independent, slower breath
 
   useEffect(() => {
     a.value = slowLoop(9000);
     b.value = slowLoop(12500);
   }, [a, b]);
 
-  // Left pool: drifts right and swells gently
+  // The two pools brighten in opposition → the light pools left, then right,
+  // with zero horizontal movement (scale stays ≥ 1 so no edge ever enters).
   const left = useAnimatedStyle(() => ({
-    opacity: 0.65 + 0.35 * a.value,
-    transform: [{ translateX: -26 + 52 * a.value }, { scale: 1 + 0.1 * a.value }],
+    opacity: 0.45 + 0.55 * a.value,
+    transform: [{ scale: 1 + 0.06 * b.value }],
   }));
-  // Right pool: counter-drifts on its own, slower rhythm
   const right = useAnimatedStyle(() => ({
-    opacity: 0.55 + 0.4 * b.value,
-    transform: [{ translateX: 30 - 60 * b.value }, { scale: 1.08 - 0.08 * b.value }],
+    opacity: 0.9 - 0.5 * a.value,
+    transform: [{ scale: 1.06 - 0.06 * b.value }],
   }));
 
   return (

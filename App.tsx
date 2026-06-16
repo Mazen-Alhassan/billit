@@ -26,6 +26,10 @@ import { ThemeProvider, useTheme } from './src/theme';
 import { SUPPORTED_CURRENCIES } from './src/utils/currency';
 import { defaultSnapshot, type CalculatorSnapshot, type SplitMode } from './src/state/types';
 
+// ⏱️ How long the calculator/history/uneven screens take to fade in on a screen
+// change. Lower = snappier (less perceived blank when leaving History).
+const SCREEN_FADE_MS = 110;
+
 interface LaunchParams {
   route: Route;
   designPage: 'foundations' | 'components' | 'mockup' | null;
@@ -158,12 +162,13 @@ function Router({
     ) : (
       <CalculatorScreen initialSheet={initialSheet} initialKeypadOpen={initialKeypadOpen} />
     );
-  // Subtle cross-fade on every screen change (e.g. into/out of History)
+  // Subtle cross-fade on every screen change (e.g. into/out of History).
+  // ⏱️ SCREEN_FADE_MS: lower = snappier screen swaps (less "blank" between them).
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Animated.View
         key={route}
-        entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)}
+        entering={FadeIn.duration(SCREEN_FADE_MS).reduceMotion(ReduceMotion.System)}
         style={{ flex: 1 }}
       >
         {screen}

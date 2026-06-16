@@ -7,29 +7,24 @@ import { useTheme } from '../theme';
 import { fonts } from '../theme/tokens';
 
 interface Feature {
-  icon: keyof typeof Ionicons.glyphMap;
   title: string;
   body: string;
 }
 
 const FEATURES: Feature[] = [
   {
-    icon: 'pie-chart-outline',
     title: 'Split it fairly',
     body: 'Even, by item, or by share — every split lands to the exact cent.',
   },
   {
-    icon: 'paper-plane-outline',
     title: 'Share in a tap',
     body: 'Send everyone what they owe as a text or a clean image card.',
   },
   {
-    icon: 'wallet-outline',
     title: 'Never forget a tab',
     body: 'Bills you cover become IOUs, so you always know who owes you.',
   },
   {
-    icon: 'lock-closed-outline',
     title: 'Yours alone',
     body: 'No ads, no account, no tracking. Everything stays on your phone.',
   },
@@ -80,32 +75,22 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
         {FEATURES.map((f) => (
           <View
             key={f.title}
-            style={[styles.feature, { gap: spacing.md }]}
+            style={styles.featureText}
             accessible
             accessibilityLabel={`${f.title}. ${f.body}`}
           >
-            <View
-              style={[
-                styles.iconWrap,
-                { backgroundColor: colors.accentSoft, borderRadius: radii.md },
-              ]}
+            <Text
+              style={[typography.headline, { color: colors.textPrimary }]}
+              maxFontSizeMultiplier={1.5}
             >
-              <Ionicons name={f.icon} size={22} color={colors.accent} />
-            </View>
-            <View style={styles.featureText}>
-              <Text
-                style={[typography.headline, { color: colors.textPrimary }]}
-                maxFontSizeMultiplier={1.5}
-              >
-                {f.title}
-              </Text>
-              <Text
-                style={[typography.subhead, { color: colors.textSecondary }]}
-                maxFontSizeMultiplier={1.5}
-              >
-                {f.body}
-              </Text>
-            </View>
+              {f.title}
+            </Text>
+            <Text
+              style={[typography.subhead, { color: colors.textSecondary }]}
+              maxFontSizeMultiplier={1.5}
+            >
+              {f.body}
+            </Text>
           </View>
         ))}
       </View>
@@ -146,15 +131,7 @@ const styles = StyleSheet.create({
   wordmark: { fontSize: 22, letterSpacing: -0.3 },
   headline: { fontSize: 30, lineHeight: 36, letterSpacing: -0.5 },
   features: { flex: 1, justifyContent: 'center' },
-  feature: { flexDirection: 'row', alignItems: 'center' },
-  iconWrap: {
-    width: 46,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderCurve: 'continuous',
-  },
-  featureText: { flex: 1, gap: 3 },
+  featureText: { gap: 3 },
   footer: { gap: 14 },
   cta: {
     flexDirection: 'row',

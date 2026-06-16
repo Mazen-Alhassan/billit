@@ -1,40 +1,58 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeInUp, ReduceMotion } from 'react-native-reanimated';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '../components/Button';
+import { SplitRing } from '../components/SplitRing';
 import { useTheme } from '../theme';
 import { fonts } from '../theme/tokens';
 
-interface Pillar {
-  icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  body: string;
-}
-
-const PILLARS: Pillar[] = [
-  { icon: 'flash', title: 'Instant', body: 'No sign-up, no loading. Open it, split it, done.' },
-  { icon: 'leaf', title: 'Ad-free, forever', body: 'No ads, no trackers, nothing to dismiss.' },
-  {
-    icon: 'git-compare',
-    title: 'Splits fairly',
-    body: 'Even, by item, or by share — down to the last cent.',
-  },
-];
+const VALUES = ['Instant', 'Ad-free', 'Splits fairly'];
 
 /**
- * The 3-second first-run welcome: one calm screen that states the pitch
- * (instant · ad-free · splits fairly) and gets out of the way. Staggered
- * reveal respects Reduce Motion; every element carries a VoiceOver label.
+ * First-run welcome. A single, self-playing screen: the "fair split" ring
+ * animates in as the centrepiece, the pitch lands in one confident line, and a
+ * glowing call-to-action gets out of the way. Reduce Motion safe; fully labeled.
  */
 export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   const { colors, spacing, radii, typography } = useTheme();
   const insets = useSafeAreaInsets();
 
-  const enter = (delay: number) =>
-    FadeInDown.duration(420).delay(delay).reduceMotion(ReduceMotion.System);
+  // Breathing aura behind the call-to-action
+  const aura = useSharedValue(0);
+  useEffect(() => {
+    aura.value = withRepeat(
+      withTiming(1, {
+        duration: 2200,
+        easing: Easing.inOut(Easing.sin),
+        reduceMotion: ReduceMotion.System,
+      }),
+      -1,
+      true,
+      undefined,
+      ReduceMotion.System,
+    );
+  }, [aura]);
+  const auraStyle = useAnimatedStyle(() => ({
+    opacity: 0.18 + aura.value * 0.22,
+    transform: [{ scale: 1.02 + aura.value * 0.06 }],
+  }));
+
+  const start = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    onDone();
+  };
 
   return (
     <View
@@ -42,80 +60,100 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
         styles.root,
         {
           backgroundColor: colors.background,
-          paddingTop: insets.top + spacing.huge,
+          paddingTop: insets.top + spacing.lg,
           paddingBottom: Math.max(insets.bottom, spacing.lg),
           paddingHorizontal: spacing.xl,
         },
       ]}
     >
-      <Animated.View entering={FadeInUp.duration(420).reduceMotion(ReduceMotion.System)}>
-        <Text
-          style={[typography.title, { color: colors.textPrimary }]}
-          accessibilityRole="header"
-          maxFontSizeMultiplier={1.6}
-        >
-          billit<Text style={{ color: colors.accent }}>.</Text>
-        </Text>
-      </Animated.View>
+      <Animated.Text
+        entering={FadeInDown.duration(420).reduceMotion(ReduceMotion.System)}
+        style={[styles.wordmark, { color: colors.textPrimary, fontFamily: fonts.brandBold }]}
+        accessibilityRole="header"
+        maxFontSizeMultiplier={1.4}
+      >
+        billit<Text style={{ color: colors.accent }}>.</Text>
+      </Animated.Text>
 
-      <View style={styles.middle}>
+      <View style={styles.stage}>
+        <Animated.View entering={FadeIn.duration(500).reduceMotion(ReduceMotion.System)}>
+          <SplitRing color={colors.accent} />
+        </Animated.View>
+
         <Animated.Text
-          entering={enter(80)}
-          style={[styles.hero, { color: colors.textPrimary, fontFamily: fonts.brandBold }]}
-          maxFontSizeMultiplier={1.4}
+          entering={FadeInDown.delay(360).duration(460).reduceMotion(ReduceMotion.System)}
+          style={[styles.headline, { color: colors.textPrimary, fontFamily: fonts.brandBold }]}
+          maxFontSizeMultiplier={1.3}
         >
-          Split the bill in seconds.
+          Split any bill in seconds.
         </Animated.Text>
 
-        <View style={[styles.pillars, { gap: spacing.lg }]}>
-          {PILLARS.map((pillar, index) => (
-            <Animated.View
-              key={pillar.title}
-              entering={enter(220 + index * 130)}
-              style={[styles.pillar, { gap: spacing.md }]}
-              accessible
-              accessibilityLabel={`${pillar.title}. ${pillar.body}`}
-            >
-              <View
-                style={[
-                  styles.iconWrap,
-                  { backgroundColor: colors.accentSoft, borderRadius: radii.md },
-                ]}
+        <Animated.Text
+          entering={FadeInDown.delay(480).duration(460).reduceMotion(ReduceMotion.System)}
+          style={[styles.subline, { color: colors.textSecondary }]}
+          maxFontSizeMultiplier={1.4}
+        >
+          Fair to the cent. Ad-free. Yours alone.
+        </Animated.Text>
+
+        <Animated.View
+          entering={FadeInDown.delay(620).duration(460).reduceMotion(ReduceMotion.System)}
+          style={styles.valuesRow}
+          accessibilityLabel={VALUES.join(', ')}
+        >
+          {VALUES.map((v, i) => (
+            <View key={v} style={styles.valueItem}>
+              {i > 0 ? <View style={[styles.dot, { backgroundColor: colors.accent }]} /> : null}
+              <Text
+                style={[typography.subhead, { color: colors.textSecondary, fontWeight: '600' }]}
+                maxFontSizeMultiplier={1.3}
               >
-                <Ionicons name={pillar.icon} size={22} color={colors.accent} />
-              </View>
-              <View style={styles.pillarText}>
-                <Text
-                  style={[typography.headline, { color: colors.textPrimary }]}
-                  maxFontSizeMultiplier={1.6}
-                >
-                  {pillar.title}
-                </Text>
-                <Text
-                  style={[typography.subhead, { color: colors.textSecondary }]}
-                  maxFontSizeMultiplier={1.6}
-                >
-                  {pillar.body}
-                </Text>
-              </View>
-            </Animated.View>
+                {v}
+              </Text>
+            </View>
           ))}
-        </View>
+        </Animated.View>
       </View>
 
-      <Animated.View entering={enter(620)}>
-        <Button
-          title="Start splitting"
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-            onDone();
-          }}
-        />
+      <Animated.View
+        entering={FadeInUp.delay(1080).duration(480).reduceMotion(ReduceMotion.System)}
+      >
+        <View style={styles.ctaWrap}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.aura,
+              { backgroundColor: colors.accent, borderRadius: radii.md },
+              auraStyle,
+            ]}
+          />
+          <Pressable
+            onPress={start}
+            accessibilityRole="button"
+            accessibilityLabel="Start splitting"
+          >
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.cta,
+                  {
+                    backgroundColor: pressed ? colors.accentPressed : colors.accent,
+                    borderRadius: radii.md,
+                  },
+                ]}
+              >
+                <Text style={[typography.headline, { color: colors.onAccent, fontWeight: '700' }]}>
+                  Start splitting
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        </View>
         <Text
           style={[typography.footnote, styles.reassurance, { color: colors.textTertiary }]}
-          maxFontSizeMultiplier={1.6}
+          maxFontSizeMultiplier={1.5}
         >
-          Everything stays on your phone.
+          No account. No tracking. Everything stays on your phone.
         </Text>
       </Animated.View>
     </View>
@@ -124,17 +162,37 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  middle: { flex: 1, justifyContent: 'center', gap: 32 },
-  hero: { fontSize: 34, lineHeight: 40, letterSpacing: -0.6 },
-  pillars: {},
-  pillar: { flexDirection: 'row', alignItems: 'center' },
-  iconWrap: {
-    width: 44,
-    height: 44,
+  wordmark: { fontSize: 24, letterSpacing: -0.3 },
+  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
+  headline: {
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.6,
+    textAlign: 'center',
+    marginTop: 28,
+  },
+  subline: { fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  valuesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 4,
+  },
+  valueItem: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dot: { width: 4, height: 4, borderRadius: 2 },
+  ctaWrap: { justifyContent: 'center' },
+  aura: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  cta: {
+    paddingVertical: 17,
     alignItems: 'center',
     justifyContent: 'center',
     borderCurve: 'continuous',
   },
-  pillarText: { flex: 1, gap: 2 },
-  reassurance: { textAlign: 'center', marginTop: 12 },
+  reassurance: { textAlign: 'center', marginTop: 14 },
 });

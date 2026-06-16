@@ -32,7 +32,7 @@ import { formatMinorUnits } from '../utils/currency';
 import { buildShareText } from '../utils/shareSummary';
 
 // ⏱️ How fast the screen slides off when you swipe back. Lower = snappier.
-const SWIPE_OUT_MS = 120;
+const SWIPE_OUT_MS = 60;
 
 function dateLabel(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString('en-US', {

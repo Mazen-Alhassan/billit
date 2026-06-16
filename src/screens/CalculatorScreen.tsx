@@ -1,12 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
   ReduceMotion,
+  runOnJS,
   SlideInDown,
   SlideOutDown,
+  useAnimatedScrollHandler,
+  useSharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,11 +22,13 @@ import { Keypad } from '../components/Keypad';
 import { LivingGlow } from '../components/LivingGlow';
 import { NumberInput } from '../components/NumberInput';
 import { OutstandingDebts } from '../components/OutstandingDebts';
+import { PullToReset } from '../components/PullToReset';
 import { Stepper } from '../components/Stepper';
 import { MAX_CONTENT_WIDTH } from '../constants';
 import { useCalculator } from '../state/CalculatorContext';
 import { useNav } from '../state/NavContext';
 import { loadIous, type Iou } from '../storage/ledger';
+import { defaultSnapshot } from '../state/types';
 import { useTheme } from '../theme';
 import { minorUnitsToText } from '../utils/currency';
 import { suggestNiceTotal } from '../utils/fairness';
@@ -44,6 +50,11 @@ const CONTENT_DROP = 20;
 // bar. Lower this if you want a few more people to fit before it starts to
 // scroll; raise it if the split ever overlaps the Share bar.
 const SETTLE_BAR_CLEARANCE = 92;
+
+// ♻️ How far you must pull DOWN from the top to wipe everything and start over.
+// Deliberately long so it can't happen by accident — raise it to make resetting
+// even harder, lower it to make it easier.
+const RESET_THRESHOLD = 130;
 
 // 🌿 Ambient jade glow at the bottom. Higher alpha = more visible; keep it low
 // for the "calm money" feel. GLOW_HEIGHT is the fraction of the screen it covers.
@@ -77,6 +88,46 @@ export function CalculatorScreen({
       .catch(() => {});
   }, []);
   useEffect(reloadLedger, [reloadLedger]);
+
+  // Pull-down-to-reset: drag the screen down past RESET_THRESHOLD and release to
+  // wipe everything back to a clean slate (currency preserved).
+  const pull = useSharedValue(0);
+  const armed = useSharedValue(0);
+  const [resetReady, setResetReady] = useState(false);
+
+  const onArm = useCallback((ready: boolean) => {
+    setResetReady(ready);
+    if (ready) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid).catch(() => {});
+  }, []);
+
+  const doReset = useCallback(() => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setResetReady(false);
+    setKeypadOpen(false);
+    dispatch({
+      type: 'loadSnapshot',
+      snapshot: { ...defaultSnapshot(), currencyCode: state.currencyCode },
+    });
+  }, [dispatch, state.currencyCode]);
+
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      const p = Math.max(0, -e.contentOffset.y);
+      pull.value = p;
+      if (p >= RESET_THRESHOLD && armed.value === 0) {
+        armed.value = 1;
+        runOnJS(onArm)(true);
+      } else if (p < RESET_THRESHOLD && armed.value === 1) {
+        armed.value = 0;
+        runOnJS(onArm)(false);
+      }
+    },
+    onEndDrag: () => {
+      if (pull.value >= RESET_THRESHOLD && !keypadOpen) {
+        runOnJS(doReset)();
+      }
+    },
+  });
 
   const itemsMode = state.splitMode === 'items';
   const customActive = state.tipType === 'flat' || !TIP_PRESETS.includes(state.tipPercent);
@@ -152,8 +203,20 @@ export function CalculatorScreen({
         </View>
       </View>
 
-      <ScrollView
+      {/* Pull-to-reset indicator, centered just under the header */}
+      {!keypadOpen ? (
+        <View pointerEvents="none" style={styles.pullIndicator}>
+          <PullToReset pull={pull} threshold={RESET_THRESHOLD} ready={resetReady} />
+        </View>
+      ) : null}
+
+      <Animated.ScrollView
         style={styles.flex}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        // Always allow the downward bounce so pull-to-reset works even when the
+        // content fits without scrolling.
+        alwaysBounceVertical
         // Top-anchored (not centered): the calculator sits in the same spot
         // whether or not a bill is entered, and only scrolls once it genuinely
         // overflows (≈ more than 6 people). No clipping, no "pushed down" jump.
@@ -297,7 +360,7 @@ export function CalculatorScreen({
             <OutstandingDebts ious={ious} onChanged={reloadLedger} />
           </Animated.View>
         ) : null}
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* Contextual settle bar floating in the bottom glow */}
       {showSettleBar ? (
@@ -414,6 +477,14 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   // The empty-state ledger gets a little breathing room above it
   ledger: { marginTop: 8 },
+  pullIndicator: {
+    position: 'absolute',
+    top: 96,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 5,
+  },
   headerWrap: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingBottom: 4 },
   headerRow: {
     flexDirection: 'row',

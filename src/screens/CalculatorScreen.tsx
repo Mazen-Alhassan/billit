@@ -40,6 +40,11 @@ const TIP_PRESETS = [15, 18, 20, 25];
 // centerContent, so a long split always scrolls instead of hiding under the bar.
 const CONTENT_DROP = 0;
 
+// 🔻 Space reserved under the split so it never hides behind the floating Share
+// bar. Lower this if you want a few more people to fit before it starts to
+// scroll; raise it if the split ever overlaps the Share bar.
+const SETTLE_BAR_CLEARANCE = 92;
+
 // 🌿 Ambient jade glow at the bottom. Higher alpha = more visible; keep it low
 // for the "calm money" feel. GLOW_HEIGHT is the fraction of the screen it covers.
 const GLOW_ALPHA = { light: 0.1, dark: 0.16 } as const;
@@ -149,19 +154,19 @@ export function CalculatorScreen({
 
       <ScrollView
         style={styles.flex}
-        // centerContent: centers a short calculator, but a tall one (many people)
-        // scrolls from the top instead of clipping the total under the header.
-        centerContent
+        // Top-anchored (not centered): the calculator sits in the same spot
+        // whether or not a bill is entered, and only scrolls once it genuinely
+        // overflows (≈ more than 6 people). No clipping, no "pushed down" jump.
         contentContainerStyle={{
           paddingHorizontal: spacing.xl,
           gap: spacing.md,
           maxWidth: MAX_CONTENT_WIDTH,
           width: '100%',
           alignSelf: 'center',
-          // Optional gap below the header (only when the keypad is down)
+          // Gap below the header (only when the keypad is down)
           paddingTop: keypadOpen ? 0 : CONTENT_DROP,
           // Clear the floating settle bar so a long split doesn't hide behind it
-          paddingBottom: showSettleBar ? 104 : insets.bottom + 16,
+          paddingBottom: showSettleBar ? SETTLE_BAR_CLEARANCE : insets.bottom + 16,
         }}
         keyboardShouldPersistTaps="handled"
       >

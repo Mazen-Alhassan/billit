@@ -135,7 +135,9 @@ export function HistoryScreen() {
         )}
       </ScrollView>
 
-      <BottomSheet visible={selected !== null} onClose={() => setSelected(null)}>
+      {/* dropBy trims the sheet's bottom padding → Delete sits closer to the
+          bottom edge. Bigger = lower (capped at the home-indicator inset). */}
+      <BottomSheet visible={selected !== null} onClose={() => setSelected(null)} dropBy={80}>
         {selected ? (
           <View style={{ gap: spacing.lg }}>
             <View style={{ gap: 2 }}>

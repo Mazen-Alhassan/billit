@@ -10,4 +10,9 @@ const config = getDefaultConfig(__dirname);
 // store and never instantiates the SQLite worker (see src/storage/history.ts).
 config.resolver.assetExts.push('wasm');
 
+// Bundle the onboarding background video as an asset.
+if (!config.resolver.assetExts.includes('mp4')) {
+  config.resolver.assetExts.push('mp4');
+}
+
 module.exports = config;

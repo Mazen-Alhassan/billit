@@ -1,10 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import * as Sharing from 'expo-sharing';
+import { useRef, useState } from 'react';
+import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import Animated, { LinearTransition, ReduceMotion, SlideOutRight } from 'react-native-reanimated';
+import { captureRef } from 'react-native-view-shot';
 
 import { groupDebts, settlePerson, type DebtGroup, type Iou } from '../storage/ledger';
 import { useTheme } from '../theme';
 import { formatMinorUnits } from '../utils/currency';
 import { Avatar } from './Avatar';
+import { BottomSheet } from './BottomSheet';
+import { Button } from './Button';
+import { ReminderCard } from './ReminderCard';
 
 interface OutstandingDebtsProps {
   ious: Iou[];
@@ -12,14 +20,61 @@ interface OutstandingDebtsProps {
   onChanged: () => void;
 }
 
+function todayLabel(): string {
+  return new Date().toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 /**
  * "Who still owes you" — a calm running tab built from saved splits you paid
- * for. Tap a person to send a nudge or mark them settled. Shows a warm empty
- * state before there's anything to track.
+ * for. Tap a person for an on-brand sheet: nudge them by text or image, or mark
+ * them settled (which slides them out of the list).
  */
 export function OutstandingDebts({ ious, onChanged }: OutstandingDebtsProps) {
   const { colors, radii, spacing, typography } = useTheme();
   const groups = groupDebts(ious);
+
+  const [selected, setSelected] = useState<DebtGroup | null>(null);
+  const [busy, setBusy] = useState(false);
+  const cardRef = useRef<View>(null);
+
+  const selectedAmount = selected
+    ? formatMinorUnits(selected.totalCents, selected.currencyCode)
+    : '';
+
+  const remindText = (g: DebtGroup) => {
+    const amount = formatMinorUnits(g.totalCents, g.currencyCode);
+    const where = g.lastPlace ? ` from ${g.lastPlace}` : '';
+    Share.share({
+      message: `Hey ${g.name.split(' ')[0]} — you owe me ${amount}${where}. No rush! 🙂 (via Billit)`,
+    }).catch(() => {});
+  };
+
+  const remindImage = async () => {
+    if (Platform.OS === 'web' || !cardRef.current) return;
+    setBusy(true);
+    try {
+      const uri = await captureRef(cardRef, { format: 'png', quality: 1 });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Send reminder' });
+      }
+    } catch {
+      // capture/share cancelled
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onSettle = (g: DebtGroup) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    setSelected(null);
+    settlePerson(g.name, g.currencyCode)
+      .then(() => onChanged())
+      .catch(() => {});
+  };
 
   if (groups.length === 0) {
     return (
@@ -46,32 +101,6 @@ export function OutstandingDebts({ ious, onChanged }: OutstandingDebtsProps) {
   const [headerCurrency, headerTotal] = [...byCurrency.entries()].sort((a, b) => b[1] - a[1])[0];
   const peopleLabel = `${groups.length} ${groups.length === 1 ? 'person' : 'people'}`;
 
-  const remind = (g: DebtGroup) => {
-    const amount = formatMinorUnits(g.totalCents, g.currencyCode);
-    const where = g.lastPlace ? ` from ${g.lastPlace}` : '';
-    Share.share({
-      message: `Hey ${g.name.split(' ')[0]} — you owe me ${amount}${where}. No rush! 🙂 (via Billit)`,
-    }).catch(() => {});
-  };
-
-  const settle = (g: DebtGroup) => {
-    settlePerson(g.name, g.currencyCode)
-      .then(() => onChanged())
-      .catch(() => {});
-  };
-
-  const onPressGroup = (g: DebtGroup) => {
-    const amount = formatMinorUnits(g.totalCents, g.currencyCode);
-    const detail = g.lastPlace
-      ? `From ${g.lastPlace}${g.count > 1 ? ` + ${g.count - 1} more` : ''}`
-      : `Across ${g.count} ${g.count === 1 ? 'split' : 'splits'}`;
-    Alert.alert(`${g.name} owes you ${amount}`, detail, [
-      { text: 'Send a reminder', onPress: () => remind(g) },
-      { text: 'Mark as settled', style: 'destructive', onPress: () => settle(g) },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
-  };
-
   return (
     <View style={{ gap: spacing.sm }}>
       <View style={styles.header}>
@@ -85,41 +114,121 @@ export function OutstandingDebts({ ious, onChanged }: OutstandingDebtsProps) {
 
       <View style={{ gap: spacing.xs, marginTop: spacing.xs }}>
         {groups.map((g) => (
-          <Pressable
+          <Animated.View
             key={`${g.name}|${g.currencyCode}`}
-            onPress={() => onPressGroup(g)}
-            style={({ pressed }) => [
-              styles.row,
-              {
-                backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
-                borderRadius: radii.lg,
-                paddingVertical: spacing.sm + 2,
-                paddingHorizontal: spacing.md,
-                gap: spacing.md,
-              },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={`${g.name} owes you ${formatMinorUnits(g.totalCents, g.currencyCode)}`}
+            exiting={SlideOutRight.duration(300).reduceMotion(ReduceMotion.System)}
+            layout={LinearTransition.duration(260).reduceMotion(ReduceMotion.System)}
           >
-            <Avatar name={g.name} />
-            <View style={styles.rowText}>
-              <Text
-                style={[typography.subhead, { color: colors.textPrimary, fontWeight: '600' }]}
-                numberOfLines={1}
-              >
-                {g.name}
+            <Pressable
+              onPress={() => setSelected(g)}
+              style={({ pressed }) => [
+                styles.row,
+                {
+                  backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+                  borderRadius: radii.lg,
+                  paddingVertical: spacing.sm + 2,
+                  paddingHorizontal: spacing.md,
+                  gap: spacing.md,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={`${g.name} owes you ${formatMinorUnits(g.totalCents, g.currencyCode)}`}
+            >
+              <Avatar name={g.name} />
+              <View style={styles.rowText}>
+                <Text
+                  style={[typography.subhead, { color: colors.textPrimary, fontWeight: '600' }]}
+                  numberOfLines={1}
+                >
+                  {g.name}
+                </Text>
+                <Text
+                  style={[typography.footnote, { color: colors.textTertiary }]}
+                  numberOfLines={1}
+                >
+                  {g.lastPlace ? g.lastPlace : `${g.count} ${g.count === 1 ? 'split' : 'splits'}`}
+                </Text>
+              </View>
+              <Text style={[typography.moneySmall, { color: colors.accent }]}>
+                {formatMinorUnits(g.totalCents, g.currencyCode)}
               </Text>
-              <Text style={[typography.footnote, { color: colors.textTertiary }]} numberOfLines={1}>
-                {g.lastPlace ? g.lastPlace : `${g.count} ${g.count === 1 ? 'split' : 'splits'}`}
-              </Text>
-            </View>
-            <Text style={[typography.moneySmall, { color: colors.accent }]}>
-              {formatMinorUnits(g.totalCents, g.currencyCode)}
-            </Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
-          </Pressable>
+              <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+            </Pressable>
+          </Animated.View>
         ))}
       </View>
+
+      {/* Off-screen card for the image reminder capture */}
+      {selected ? (
+        <View style={styles.offscreen} pointerEvents="none">
+          <ReminderCard
+            ref={cardRef}
+            data={{
+              name: selected.name,
+              amount: selectedAmount,
+              place: selected.lastPlace,
+              dateLabel: todayLabel(),
+            }}
+          />
+        </View>
+      ) : null}
+
+      <BottomSheet
+        visible={selected !== null}
+        onClose={() => setSelected(null)}
+        dropBy={spacing.xl}
+      >
+        {selected ? (
+          <View style={{ gap: spacing.lg }}>
+            <View style={[styles.sheetHead, { gap: spacing.md }]}>
+              <Avatar name={selected.name} size="lg" />
+              <View style={{ flex: 1 }}>
+                <Text style={[typography.heading, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {selected.name}
+                </Text>
+                <Text style={[typography.subhead, { color: colors.textSecondary }]}>
+                  owes you {selectedAmount}
+                  {selected.lastPlace ? ` · ${selected.lastPlace}` : ''}
+                </Text>
+              </View>
+            </View>
+
+            <View style={{ gap: spacing.sm }}>
+              <Text style={[typography.label, { color: colors.textTertiary }]}>
+                Send a reminder
+              </Text>
+              <View style={[styles.actionRow, { gap: spacing.sm }]}>
+                <View style={styles.flex}>
+                  <Button
+                    title="Text"
+                    variant="secondary"
+                    size="md"
+                    onPress={() => remindText(selected)}
+                  />
+                </View>
+                <View style={styles.flex}>
+                  <Button
+                    title={busy ? 'Preparing…' : 'Image'}
+                    variant="secondary"
+                    size="md"
+                    disabled={busy || Platform.OS === 'web'}
+                    onPress={remindImage}
+                  />
+                </View>
+              </View>
+            </View>
+
+            <Button
+              title="Mark as settled"
+              variant="ghost"
+              size="md"
+              onPress={() => onSettle(selected)}
+            />
+          </View>
+        ) : (
+          <View />
+        )}
+      </BottomSheet>
     </View>
   );
 }
@@ -136,6 +245,10 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   rowText: { flex: 1 },
+  flex: { flex: 1 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center' },
+  actionRow: { flexDirection: 'row' },
+  offscreen: { position: 'absolute', left: -10000, top: 0 },
   emptyWrap: {
     alignItems: 'center',
     gap: 8,

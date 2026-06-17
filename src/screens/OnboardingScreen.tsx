@@ -24,7 +24,7 @@ import { fonts } from '../theme/tokens';
 const WORDMARK_SHIFT = 10;
 // Raise / lower ONLY the tagline, relative to the wordmark. neg = UP (closer to
 // the wordmark), pos = DOWN (further away).
-const TAGLINE_SHIFT = 0;
+const TAGLINE_SHIFT = -10;
 // How fast the wordmark + tagline fade in (ms).
 const TEXT_FADE_MS = 400;
 // The Continue button rising up from the bottom.

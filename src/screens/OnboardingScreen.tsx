@@ -8,15 +8,30 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts } from '../theme/tokens';
 
-// This welcome sits over a moody video, so it's styled dark regardless of the
-// app theme.
-const INK = '#0B0F0E'; // deep base the bottom gradient resolves to
-const JADE = '#34D39B'; // bright jade for the dot + button (reads on the video)
+// ────────────────────────────────────────────────────────────────────────────
+// WELCOME SCREEN KNOBS — tweak these
+// ────────────────────────────────────────────────────────────────────────────
+// Raise / lower the "billit." wordmark + tagline together.
+//   negative = move UP,  positive = move DOWN,  0 = centered.
+const WORDMARK_SHIFT = 0;
+// How fast the wordmark + tagline fade in (ms).
+const TEXT_FADE_MS = 550;
+// The Continue button rising up from the bottom.
+const BUTTON_DELAY_MS = 220; // wait before it starts
+const BUTTON_RISE_MS = 600; // how long the slide-up takes
+// NOTE: the rain video has NO delay in code — it plays the instant its file is
+// ready. Any lag on first open is the 784KB clip streaming over the Expo tunnel;
+// it's instant in a real build and after it caches once.
+// ────────────────────────────────────────────────────────────────────────────
+
+// Styled dark over the moody video regardless of the app theme.
+const INK = '#0B0F0E';
+const JADE = '#34D39B';
 const ON_JADE = '#04130D';
 
 /**
- * First-run welcome: a looping rain video behind a centred wordmark, with a
- * gradient rising from the bottom and a Continue button that slides up in.
+ * First-run welcome: a looping rain video behind a centred wordmark + tagline,
+ * with a gradient rising from the bottom and a Continue button that slides up.
  */
 export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   const insets = useSafeAreaInsets();
@@ -52,18 +67,27 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
 
       <View style={[styles.content, { paddingBottom: Math.max(insets.bottom, 20) + 8 }]}>
         <View style={styles.center}>
-          <Animated.Text
-            entering={FadeIn.duration(700).reduceMotion(ReduceMotion.System)}
-            style={[styles.wordmark, { fontFamily: fonts.brandBold }]}
-            accessibilityRole="header"
-            maxFontSizeMultiplier={1.3}
+          <Animated.View
+            entering={FadeIn.duration(TEXT_FADE_MS).reduceMotion(ReduceMotion.System)}
+            style={[styles.wordmarkGroup, { transform: [{ translateY: WORDMARK_SHIFT }] }]}
           >
-            billit<Text style={{ color: JADE }}>.</Text>
-          </Animated.Text>
+            <Text
+              style={[styles.wordmark, { fontFamily: fonts.brandBold }]}
+              accessibilityRole="header"
+              maxFontSizeMultiplier={1.3}
+            >
+              billit<Text style={{ color: JADE }}>.</Text>
+            </Text>
+            <Text style={styles.tagline} maxFontSizeMultiplier={1.4}>
+              Split it. Share it. Settle up.
+            </Text>
+          </Animated.View>
         </View>
 
         <Animated.View
-          entering={FadeInUp.delay(350).duration(650).reduceMotion(ReduceMotion.System)}
+          entering={FadeInUp.delay(BUTTON_DELAY_MS)
+            .duration(BUTTON_RISE_MS)
+            .reduceMotion(ReduceMotion.System)}
         >
           <Pressable onPress={start} accessibilityRole="button" accessibilityLabel="Continue">
             {({ pressed }) => (
@@ -90,7 +114,15 @@ const styles = StyleSheet.create({
   },
   content: { flex: 1, paddingHorizontal: 24 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  wordmarkGroup: { alignItems: 'center' },
   wordmark: { color: '#FFFFFF', fontSize: 46, letterSpacing: -0.6 },
+  tagline: {
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 16,
+    fontWeight: '500',
+    letterSpacing: 0.2,
+    marginTop: 12,
+  },
   cta: {
     flexDirection: 'row',
     alignItems: 'center',

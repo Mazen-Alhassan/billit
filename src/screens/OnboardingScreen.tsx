@@ -2,8 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInUp, ReduceMotion } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeInUp,
+  ReduceMotion,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts } from '../theme/tokens';
@@ -11,17 +20,21 @@ import { fonts } from '../theme/tokens';
 // ────────────────────────────────────────────────────────────────────────────
 // WELCOME SCREEN KNOBS — tweak these
 // ────────────────────────────────────────────────────────────────────────────
-// Raise / lower the "billit." wordmark + tagline together.
-//   negative = move UP,  positive = move DOWN,  0 = centered.
-const WORDMARK_SHIFT = 0;
+// Raise / lower the "billit." wordmark + tagline TOGETHER. neg = UP, pos = DOWN.
+const WORDMARK_SHIFT = 10;
+// Raise / lower ONLY the tagline, relative to the wordmark. neg = UP (closer to
+// the wordmark), pos = DOWN (further away).
+const TAGLINE_SHIFT = 0;
 // How fast the wordmark + tagline fade in (ms).
-const TEXT_FADE_MS = 550;
+const TEXT_FADE_MS = 400;
 // The Continue button rising up from the bottom.
 const BUTTON_DELAY_MS = 220; // wait before it starts
 const BUTTON_RISE_MS = 600; // how long the slide-up takes
-// NOTE: the rain video has NO delay in code — it plays the instant its file is
-// ready. Any lag on first open is the 784KB clip streaming over the Expo tunnel;
-// it's instant in a real build and after it caches once.
+// Fade-out when you tap Continue (before the app appears).
+const EXIT_FADE_MS = 280;
+// The rain video easing in once it's actually ready (masks the load). Bigger =
+// gentler. The video has no scripted delay — this just smooths its arrival.
+const GIF_FADE_MS = 650;
 // ────────────────────────────────────────────────────────────────────────────
 
 // Styled dark over the moody video regardless of the app theme.
@@ -32,6 +45,7 @@ const ON_JADE = '#04130D';
 /**
  * First-run welcome: a looping rain video behind a centred wordmark + tagline,
  * with a gradient rising from the bottom and a Continue button that slides up.
+ * The video fades in when ready; tapping Continue fades the whole screen out.
  */
 export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   const insets = useSafeAreaInsets();
@@ -42,20 +56,54 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
     p.play();
   });
 
+  // Fade the video in the moment it's ready (with a fallback so it always shows)
+  const [videoReady, setVideoReady] = useState(false);
+  useEffect(() => {
+    const sub = player.addListener('statusChange', (payload) => {
+      if (payload.status === 'readyToPlay') setVideoReady(true);
+    });
+    const fallback = setTimeout(() => setVideoReady(true), 1500);
+    return () => {
+      sub.remove();
+      clearTimeout(fallback);
+    };
+  }, [player]);
+
+  const videoOpacity = useSharedValue(0);
+  useEffect(() => {
+    if (videoReady) {
+      videoOpacity.value = withTiming(1, {
+        duration: GIF_FADE_MS,
+        reduceMotion: ReduceMotion.System,
+      });
+    }
+  }, [videoReady, videoOpacity]);
+  const videoStyle = useAnimatedStyle(() => ({ opacity: videoOpacity.value }));
+
+  // Fade the whole screen out on Continue, then hand off to the app
+  const exit = useSharedValue(1);
+  const rootStyle = useAnimatedStyle(() => ({ opacity: exit.value }));
   const start = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    onDone();
+    exit.value = withTiming(
+      0,
+      { duration: EXIT_FADE_MS, reduceMotion: ReduceMotion.System },
+      (done) => {
+        if (done) runOnJS(onDone)();
+      },
+    );
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: INK }]}>
-      <VideoView
-        style={StyleSheet.absoluteFill}
-        player={player}
-        contentFit="cover"
-        nativeControls={false}
-        pointerEvents="none"
-      />
+    <Animated.View style={[styles.root, { backgroundColor: INK }, rootStyle]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, videoStyle]}>
+        <VideoView
+          style={StyleSheet.absoluteFill}
+          player={player}
+          contentFit="cover"
+          nativeControls={false}
+        />
+      </Animated.View>
 
       {/* Gradient rising from the bottom to just under the middle */}
       <LinearGradient
@@ -78,7 +126,10 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
             >
               billit<Text style={{ color: JADE }}>.</Text>
             </Text>
-            <Text style={styles.tagline} maxFontSizeMultiplier={1.4}>
+            <Text
+              style={[styles.tagline, { transform: [{ translateY: TAGLINE_SHIFT }] }]}
+              maxFontSizeMultiplier={1.4}
+            >
               Split it. Share it. Settle up.
             </Text>
           </Animated.View>
@@ -99,7 +150,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
           </Pressable>
         </Animated.View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

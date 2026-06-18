@@ -11,10 +11,10 @@ import {
   View,
 } from 'react-native';
 import Animated, {
+  FadeOut,
   LinearTransition,
   ReduceMotion,
   runOnJS,
-  SlideOutRight,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -175,7 +175,9 @@ export function HistoryScreen() {
           entries.map((entry) => (
             <Animated.View
               key={entry.id}
-              exiting={SlideOutRight.duration(300).reduceMotion(ReduceMotion.System)}
+              // Fade out in place (no slide → no janky frame), while the rest
+              // glide up to close the gap.
+              exiting={FadeOut.duration(200).reduceMotion(ReduceMotion.System)}
               layout={LinearTransition.duration(260).reduceMotion(ReduceMotion.System)}
             >
               <Pressable onPress={() => setSelected(entry)}>

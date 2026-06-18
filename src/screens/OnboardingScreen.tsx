@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInUp,
@@ -24,7 +24,7 @@ import { fonts } from '../theme/tokens';
 const WORDMARK_SHIFT = 10;
 // Raise / lower ONLY the tagline, relative to the wordmark. neg = UP (closer to
 // the wordmark), pos = DOWN (further away).
-const TAGLINE_SHIFT = -10;
+const TAGLINE_SHIFT = -12;
 // How fast the wordmark + tagline fade in (ms).
 const TEXT_FADE_MS = 400;
 // The Continue button rising up from the bottom.
@@ -96,6 +96,13 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
 
   return (
     <Animated.View style={[styles.root, { backgroundColor: INK }, rootStyle]}>
+      {/* Poster (first frame, ~115KB) shows almost instantly; the heavier video
+          fades in over it once ready, so the rain appears fast with no black gap. */}
+      <Image
+        source={require('../../assets/rain-poster.jpg')}
+        style={StyleSheet.absoluteFill}
+        resizeMode="cover"
+      />
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, videoStyle]}>
         <VideoView
           style={StyleSheet.absoluteFill}

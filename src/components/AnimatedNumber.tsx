@@ -18,6 +18,8 @@ import { useTheme } from '../theme';
 import { formatCents, type Cents } from '../utils/money';
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+// Two copies so a bump can roll a full revolution and land on the same digit
+const SPIN_STRIP = [...DIGITS, ...DIGITS];
 // Honors the system Reduce Motion setting: rolls become instant jumps
 const ROLL_SPRING = { damping: 34, stiffness: 240, reduceMotion: ReduceMotion.System } as const;
 const MAX_FONT_SCALE = 1.4;
@@ -127,19 +129,20 @@ function DigitColumn({
     offset.value = withSpring(-digit * height, ROLL_SPRING);
   }, [digit, height, offset]);
 
-  // Easter egg: a staggered hop on each bump, using the same settle spring
+  // Easter egg: a staggered full odometer spin on each bump. The strip rolls a
+  // whole revolution into the second copy, then resets to the first instantly.
   useEffect(() => {
     if (bump <= 0) return;
     const base = -digit * height;
     offset.value = withDelay(
-      index * 26,
+      index * 45,
       withSequence(
-        withTiming(base + height * 0.5, {
-          duration: 120,
-          easing: Easing.out(Easing.quad),
+        withTiming(base - 10 * height, {
+          duration: 720,
+          easing: Easing.inOut(Easing.cubic),
           reduceMotion: ReduceMotion.System,
         }),
-        withSpring(base, ROLL_SPRING),
+        withTiming(base, { duration: 0 }),
       ),
     );
     // Only react to bump changes — digit/height are captured at fire time
@@ -161,8 +164,12 @@ function DigitColumn({
         8
       </Text>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, rolling]}>
-        {DIGITS.map((d) => (
-          <Text key={d} style={[textStyle, { height }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {SPIN_STRIP.map((d, i) => (
+          <Text
+            key={`${i}-${d}`}
+            style={[textStyle, { height }]}
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
+          >
             {d}
           </Text>
         ))}

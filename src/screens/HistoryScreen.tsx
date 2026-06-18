@@ -11,8 +11,10 @@ import {
   View,
 } from 'react-native';
 import Animated, {
+  LinearTransition,
   ReduceMotion,
   runOnJS,
+  SlideOutRight,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -171,23 +173,29 @@ export function HistoryScreen() {
           </Card>
         ) : (
           entries.map((entry) => (
-            <Pressable key={entry.id} onPress={() => setSelected(entry)}>
-              <Card style={[styles.entryRow, { gap: spacing.md }]}>
-                <View style={styles.entryText}>
-                  <Text style={[typography.headline, { color: colors.textPrimary }]}>
-                    {entry.placeName ?? 'Bill split'}
+            <Animated.View
+              key={entry.id}
+              exiting={SlideOutRight.duration(300).reduceMotion(ReduceMotion.System)}
+              layout={LinearTransition.duration(260).reduceMotion(ReduceMotion.System)}
+            >
+              <Pressable onPress={() => setSelected(entry)}>
+                <Card style={[styles.entryRow, { gap: spacing.md }]}>
+                  <View style={styles.entryText}>
+                    <Text style={[typography.headline, { color: colors.textPrimary }]}>
+                      {entry.placeName ?? 'Bill split'}
+                    </Text>
+                    <Text style={[typography.footnote, { color: colors.textTertiary }]}>
+                      {dateLabel(entry.createdAt)} · {entry.breakdown.length}{' '}
+                      {entry.breakdown.length === 1 ? 'person' : 'people'}
+                    </Text>
+                  </View>
+                  <Text style={[typography.moneySmall, { color: colors.textPrimary }]}>
+                    {entryFormatter(entry)(entry.totalCents)}
                   </Text>
-                  <Text style={[typography.footnote, { color: colors.textTertiary }]}>
-                    {dateLabel(entry.createdAt)} · {entry.breakdown.length}{' '}
-                    {entry.breakdown.length === 1 ? 'person' : 'people'}
-                  </Text>
-                </View>
-                <Text style={[typography.moneySmall, { color: colors.textPrimary }]}>
-                  {entryFormatter(entry)(entry.totalCents)}
-                </Text>
-                <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
-              </Card>
-            </Pressable>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+                </Card>
+              </Pressable>
+            </Animated.View>
           ))
         )}
       </ScrollView>

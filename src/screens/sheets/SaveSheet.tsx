@@ -55,7 +55,9 @@ export function SaveSheet({ visible, onClose }: { visible: boolean; onClose: () 
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose}>
+    // dropBy trims the sheet's bottom padding so the Save button sits closer to
+    // the keyboard while typing a place name. Bigger = less gap.
+    <BottomSheet visible={visible} onClose={onClose} dropBy={spacing.xl}>
       <View style={{ gap: spacing.lg }}>
         <Text style={[typography.heading, { color: colors.textPrimary }]}>Save to history</Text>
         <Text style={[typography.subhead, { color: colors.textSecondary }]}>

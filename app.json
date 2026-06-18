@@ -46,8 +46,7 @@
           "cameraPermission": "Billit uses the camera so you can scan a receipt to split."
         }
       ],
-      "expo-video",
-      "expo-audio"
+      "expo-video"
     ]
   }
 }

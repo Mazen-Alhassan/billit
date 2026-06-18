@@ -1,16 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useAudioPlayer } from 'expo-audio';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInUp,
   ReduceMotion,
   runOnJS,
-  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -37,9 +35,6 @@ const EXIT_FADE_MS = 280;
 // The rain video easing in once it's actually ready (masks the load). Bigger =
 // gentler. The video has no scripted delay — this just smooths its arrival.
 const GIF_FADE_MS = 650;
-// Peak volume of the looping rainforest ambience (0–1). It fades in with the
-// video and out on Continue. Plays only when the ringer is on (respects silent).
-const AMBIENCE_VOLUME = 0.6;
 // ────────────────────────────────────────────────────────────────────────────
 
 // Styled dark over the moody video regardless of the app theme.
@@ -98,27 +93,6 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
       },
     );
   };
-
-  // Looping rainforest ambience: start silent, then track the video's fade-in
-  // and the exit fade so the sound rises with the rain and falls on Continue.
-  const ambient = useAudioPlayer(require('../../assets/rainforest.m4a'));
-  useEffect(() => {
-    ambient.loop = true;
-    ambient.volume = 0;
-    ambient.play();
-  }, [ambient]);
-  const setAmbientVolume = useCallback(
-    (v: number) => {
-      ambient.volume = v;
-    },
-    [ambient],
-  );
-  useAnimatedReaction(
-    () => videoOpacity.value * exit.value,
-    (v) => {
-      runOnJS(setAmbientVolume)(v * AMBIENCE_VOLUME);
-    },
-  );
 
   return (
     <Animated.View style={[styles.root, { backgroundColor: INK }, rootStyle]}>

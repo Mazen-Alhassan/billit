@@ -1,16 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { usePressScale } from '../hooks/usePressScale';
 import { useTheme } from '../theme';
-
-// A soft top-highlight → bottom-shade sheen baked over every key. Theme-agnostic
-// (works on white and dark surfaces), it gives the keys a tactile, physical
-// feel instead of a flat fill.
-const SHEEN = ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.06)'] as const;
 
 export type KeypadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | 'del';
 
@@ -66,8 +60,6 @@ function Key({
     return <View style={styles.flex} />;
   }
 
-  const radius = radii.lg;
-
   return (
     <Pressable
       style={styles.flex}
@@ -88,20 +80,12 @@ function Key({
             styles.key,
             {
               backgroundColor: pressed ? colors.keyPressed : colors.keyBackground,
-              borderRadius: radius,
-              borderColor: colors.separator,
+              borderRadius: radii.md,
             },
             shadows.key,
             press.animatedStyle,
           ]}
         >
-          {/* Tactile sheen — clipped to the rounded shape */}
-          <LinearGradient
-            colors={SHEEN}
-            locations={[0, 0.5, 1]}
-            pointerEvents="none"
-            style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
-          />
           {isDelete ? (
             <Ionicons name="backspace-outline" size={26} color={colors.textSecondary} />
           ) : (
@@ -121,10 +105,9 @@ function Key({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   key: {
-    height: 56,
+    height: 54,
     alignItems: 'center',
     justifyContent: 'center',
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
   },
 });

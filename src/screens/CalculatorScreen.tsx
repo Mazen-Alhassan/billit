@@ -38,7 +38,7 @@ import { PersonSheet } from './sheets/PersonSheet';
 import { SaveSheet } from './sheets/SaveSheet';
 import { ShareSheet } from './sheets/ShareSheet';
 
-const TIP_PRESETS = [15, 18, 20, 25];
+const TIP_PRESETS = [15, 18, 20, 0];
 
 // ↕️ MANUAL KNOB: extra gap below the header when the keypad is CLOSED.
 // 0 = content centers itself (or sits at the top + scrolls when it's tall, e.g.
@@ -59,7 +59,7 @@ const RESET_THRESHOLD = 130;
 // 🌿 Ambient jade glow at the bottom. Higher alpha = more visible; keep it low
 // for the "calm money" feel. GLOW_HEIGHT is the fraction of the screen it covers.
 const GLOW_ALPHA = { light: 0.1, dark: 0.16 } as const;
-const GLOW_HEIGHT = '50%';
+const GLOW_HEIGHT = '70%';
 
 export type CalculatorSheet = 'customtip' | 'options' | 'person' | 'save' | 'share' | null;
 
@@ -79,6 +79,8 @@ export function CalculatorScreen({
   const [personId, setPersonId] = useState<string | null>(null);
   // Keypad stays hidden until the Bill field is tapped (demo links open it for screenshots)
   const [keypadOpen, setKeypadOpen] = useState(initialKeypadOpen);
+  // Easter egg: tapping the hero total makes the digits hop
+  const [heroBump, setHeroBump] = useState(0);
 
   // IOU ledger for the empty-state "who owes you" panel
   const [ious, setIous] = useState<Iou[]>([]);
@@ -233,10 +235,18 @@ export function CalculatorScreen({
         }}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Hero */}
+        {/* Hero — tap the total for a playful little roll (easter egg) */}
         <View style={styles.hero}>
           <Text style={[typography.label, { color: colors.textTertiary }]}>Total with tip</Text>
-          <AnimatedNumber cents={results.totalCents} format={format} />
+          <Pressable
+            onPress={() => {
+              setHeroBump((b) => b + 1);
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            }}
+            accessibilityLabel="Total with tip"
+          >
+            <AnimatedNumber cents={results.totalCents} format={format} bump={heroBump} />
+          </Pressable>
           <Text style={[typography.footnote, { color: colors.textSecondary }]}>
             {heroParts.join(' · ')}
           </Text>

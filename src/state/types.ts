@@ -63,7 +63,7 @@ export function defaultSnapshot(): CalculatorSnapshot {
     tipFlatText: '',
     tipBase: 'preTax',
     rounding: 'none',
-    roundUpSuggestion: false,
+    roundUpSuggestion: true,
     tipDistribution: 'proportional',
     splitMode: 'even',
     people: [{ id: 'p1', name: 'You' }],

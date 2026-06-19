@@ -21,7 +21,6 @@ import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { UnevenSplitScreen } from './src/screens/UnevenSplitScreen';
 import { ComponentsScreen } from './src/screens/demo/ComponentsScreen';
 import { FoundationsScreen } from './src/screens/demo/FoundationsScreen';
-import { hasOnboarded, markOnboarded } from './src/storage/onboarding';
 import { ThemeProvider, useTheme } from './src/theme';
 import { SUPPORTED_CURRENCIES } from './src/utils/currency';
 import { defaultSnapshot, type CalculatorSnapshot, type SplitMode } from './src/state/types';
@@ -104,12 +103,12 @@ export default function App() {
   }, [params.demo]);
 
   useEffect(() => {
-    if (params.onboarding === 'force') {
-      setShowOnboarding(true);
-    } else if (params.onboarding === 'skip' || params.demo || params.designPage) {
+    // Show the welcome screen on every launch, except for QA/demo/design deep
+    // links (?onboarding=skip, ?demo=1, ?screen=foundations…).
+    if (params.onboarding === 'skip' || params.demo || params.designPage) {
       setShowOnboarding(false);
     } else {
-      hasOnboarded().then((done) => setShowOnboarding(!done));
+      setShowOnboarding(true);
     }
   }, [params.onboarding, params.demo, params.designPage]);
 
@@ -120,12 +119,7 @@ export default function App() {
       <ThemeProvider>
         <ErrorBoundary>
           {showOnboarding ? (
-            <OnboardingScreen
-              onDone={() => {
-                markOnboarded().catch(() => {});
-                setShowOnboarding(false);
-              }}
-            />
+            <OnboardingScreen onDone={() => setShowOnboarding(false)} />
           ) : params.designPage ? (
             <DesignPages page={params.designPage} scroll={params.scroll} />
           ) : (

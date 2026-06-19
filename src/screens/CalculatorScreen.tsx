@@ -38,7 +38,7 @@ import { PersonSheet } from './sheets/PersonSheet';
 import { SaveSheet } from './sheets/SaveSheet';
 import { ShareSheet } from './sheets/ShareSheet';
 
-const TIP_PRESETS = [15, 18, 20, 0];
+const TIP_PRESETS = [10, 15, 20, 0];
 
 // ↕️ MANUAL KNOB: extra gap below the header when the keypad is CLOSED.
 // 0 = content centers itself (or sits at the top + scrolls when it's tall, e.g.

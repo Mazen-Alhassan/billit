@@ -33,3 +33,15 @@ export async function rememberName(name: string): Promise<string[]> {
   }
   return next;
 }
+
+/** Removes `name` from the frequent list and persists. Returns the new list. */
+export async function forgetName(name: string): Promise<string[]> {
+  const current = await loadFrequentNames();
+  const next = current.filter((n) => n.toLowerCase() !== name.trim().toLowerCase());
+  try {
+    await AsyncStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // Non-fatal
+  }
+  return next;
+}

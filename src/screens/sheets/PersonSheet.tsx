@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { Chip } from '../../components/Chip';
 import { displayNameFor, useCalculator } from '../../state/CalculatorContext';
-import { loadFrequentNames, rememberName } from '../../storage/frequentNames';
+import { forgetName, loadFrequentNames, rememberName } from '../../storage/frequentNames';
 import { useTheme } from '../../theme';
 
 interface PersonSheetProps {
@@ -55,6 +55,22 @@ export function PersonSheet({ visible, personId, onClose }: PersonSheetProps) {
     onClose();
   };
 
+  // Hold a frequent-name chip to remove it (frees up the list).
+  const promptForget = (n: string) => {
+    Alert.alert(`Remove “${n}”?`, 'Takes it out of your frequent names.', [
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          forgetName(n)
+            .then(setFrequent)
+            .catch(() => {});
+        },
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
   const editingIndex = editing ? state.people.indexOf(editing) : state.people.length;
   const preview = name.trim() || (editing ? displayNameFor(editing, editingIndex) : 'New person');
 
@@ -97,7 +113,13 @@ export function PersonSheet({ visible, personId, onClose }: PersonSheetProps) {
             <Text style={[typography.label, { color: colors.textTertiary }]}>Frequent</Text>
             <View style={[styles.chips, { gap: spacing.sm }]}>
               {frequent.slice(0, 8).map((n) => (
-                <Chip key={n} label={n} selected={n === name.trim()} onPress={() => setName(n)} />
+                <Chip
+                  key={n}
+                  label={n}
+                  selected={n === name.trim()}
+                  onPress={() => setName(n)}
+                  onLongPress={() => promptForget(n)}
+                />
               ))}
             </View>
           </View>

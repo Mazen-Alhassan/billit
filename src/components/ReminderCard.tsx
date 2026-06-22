@@ -49,7 +49,7 @@ export const ReminderCard = forwardRef<View, { data: ReminderCardData }>(functio
       <View style={styles.body}>
         <Avatar name={data.name} size="lg" />
         <Text style={[typography.headline, { color: c.text }]}>{data.name}</Text>
-        <Text style={[typography.label, { color: c.tertiary }]}>owes you</Text>
+        <Text style={[typography.label, { color: c.tertiary }]}>you owe</Text>
         <Text style={[typography.moneyMedium, { color: c.accent }]}>{data.amount}</Text>
         {data.place ? (
           <Text style={[typography.footnote, { color: c.tertiary }]}>for {data.place}</Text>

@@ -56,10 +56,13 @@ const SETTLE_BAR_CLEARANCE = 92;
 // even harder, lower it to make it easier.
 const RESET_THRESHOLD = 130;
 
-// 🌿 Ambient jade glow at the bottom. Higher alpha = more visible; keep it low
-// for the "calm money" feel. GLOW_HEIGHT is the fraction of the screen it covers.
-const GLOW_ALPHA = { light: 0.1, dark: 0.16 } as const;
-const GLOW_HEIGHT = '70%';
+// 🌿 Ambient jade glow at the bottom. Higher alpha = more visible/greener.
+// GLOW_REACH stretches the radius so it fades out higher while the bright core
+// stays pinned to the bottom edge (raising GLOW_HEIGHT instead drifts the core
+// up). Light mode runs stronger + reaches higher so it doesn't wash out.
+const GLOW_ALPHA = { light: 0.26, dark: 0.16 } as const;
+const GLOW_HEIGHT = { light: '72%', dark: '70%' } as const;
+const GLOW_REACH = { light: 1.45, dark: 1 } as const;
 
 export type CalculatorSheet = 'customtip' | 'options' | 'person' | 'save' | 'share' | null;
 
@@ -180,7 +183,12 @@ export function CalculatorScreen({
       ]}
     >
       {/* Living jade glow — breathes and drifts behind all content */}
-      <LivingGlow color={colors.accent} alpha={GLOW_ALPHA[scheme]} height={GLOW_HEIGHT} />
+      <LivingGlow
+        color={colors.accent}
+        alpha={GLOW_ALPHA[scheme]}
+        height={GLOW_HEIGHT[scheme]}
+        reach={GLOW_REACH[scheme]}
+      />
 
       {/* Header — pinned at the top; everything else sits below it */}
       <View style={[styles.headerWrap, { paddingHorizontal: spacing.xl }]}>

@@ -28,6 +28,38 @@ function todayLabel(): string {
   });
 }
 
+// Keep the nudge light, not nag-y: a random friendly closer + emoji each time.
+const FUN_EMOJI = [
+  '🙂',
+  '😄',
+  '😅',
+  '🤝',
+  '🙏',
+  '🫶',
+  '✨',
+  '🍕',
+  '🍻',
+  '😎',
+  '🤙',
+  '🥹',
+  '🎉',
+  '🪙',
+  '🧾',
+  '🫡',
+  '💸',
+  '🤗',
+  '🙃',
+  '😇',
+];
+const CLOSERS = [
+  'No rush!',
+  'Whenever you get a sec.',
+  'No worries at all.',
+  'Easy whenever.',
+  'Pay me in snacks if you want.',
+];
+const sample = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)];
+
 /**
  * "Who still owes you" — a calm running tab built from saved splits you paid
  * for. Tap a person for an on-brand sheet: nudge them by text or image, or mark
@@ -49,7 +81,7 @@ export function OutstandingDebts({ ious, onChanged }: OutstandingDebtsProps) {
     const amount = formatMinorUnits(g.totalCents, g.currencyCode);
     const where = g.lastPlace ? ` from ${g.lastPlace}` : '';
     Share.share({
-      message: `Hey ${g.name.split(' ')[0]} — you owe me ${amount}${where}. No rush! 🙂 (via Billit)`,
+      message: `Hey ${g.name.split(' ')[0]} — you owe me ${amount}${where}. ${sample(CLOSERS)} ${sample(FUN_EMOJI)} (via Billit)`,
     }).catch(() => {});
   };
 

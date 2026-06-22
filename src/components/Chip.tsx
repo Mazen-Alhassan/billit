@@ -12,6 +12,8 @@ interface ChipProps {
   /** Smaller padding + font, so a row of chips fits in tighter space */
   compact?: boolean;
   onPress?: () => void;
+  /** Hold the chip to trigger this (e.g. remove a frequent name) */
+  onLongPress?: () => void;
 }
 
 /** Selectable preset chip (tip percentages). Selected = solid jade. */
@@ -21,6 +23,7 @@ export function Chip({
   disabled = false,
   compact = false,
   onPress,
+  onLongPress,
 }: ChipProps) {
   const { colors, radii, spacing, typography } = useTheme();
   const press = usePressScale(0.93);
@@ -28,6 +31,14 @@ export function Chip({
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={
+        onLongPress
+          ? () => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              onLongPress();
+            }
+          : undefined
+      }
       disabled={disabled}
       onPressIn={() => {
         press.onPressIn();

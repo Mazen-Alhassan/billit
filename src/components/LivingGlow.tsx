@@ -17,6 +17,9 @@ interface LivingGlowProps {
   alpha: number;
   /** How far up the screen the glow reaches */
   height: DimensionValue;
+  /** Multiplier on the radial radius — bigger = the glow fades out higher up,
+   *  while the bright core stays pinned to the bottom edge. Default 1. */
+  reach?: number;
 }
 
 /** One soft radial pool of jade light anchored to the bottom edge. */
@@ -66,7 +69,7 @@ const slowLoop = (duration: number) =>
  * moves horizontally, so the radial canvases never expose an edge. Radial
  * falloff keeps it smooth; honours Reduce Motion (settles to a still glow).
  */
-export function LivingGlow({ color, alpha, height }: LivingGlowProps) {
+export function LivingGlow({ color, alpha, height, reach = 1 }: LivingGlowProps) {
   const a = useSharedValue(0); // drives the left↔right brightness sway
   const b = useSharedValue(0); // independent, slower breath
 
@@ -89,10 +92,16 @@ export function LivingGlow({ color, alpha, height }: LivingGlowProps) {
   return (
     <Animated.View pointerEvents="none" style={[styles.wrap, { height }]}>
       <Animated.View style={[StyleSheet.absoluteFill, left]}>
-        <Pool id="glowL" color={color} alpha={alpha} cx="34%" r="62%" />
+        <Pool id="glowL" color={color} alpha={alpha} cx="34%" r={`${Math.round(62 * reach)}%`} />
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, right]}>
-        <Pool id="glowR" color={color} alpha={alpha * 0.85} cx="68%" r="58%" />
+        <Pool
+          id="glowR"
+          color={color}
+          alpha={alpha * 0.85}
+          cx="68%"
+          r={`${Math.round(58 * reach)}%`}
+        />
       </Animated.View>
     </Animated.View>
   );

@@ -7,7 +7,7 @@ import { NumberInput } from '../../components/NumberInput';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { Toggle } from '../../components/Toggle';
 import { useCalculator } from '../../state/CalculatorContext';
-import { useTheme } from '../../theme';
+import { useTheme, useThemeMode } from '../../theme';
 import { SUPPORTED_CURRENCIES } from '../../utils/currency';
 import type { RoundingMode } from '../../utils/engine';
 
@@ -24,6 +24,7 @@ const TAX_RATE_PRESETS = ['5', '8.875', '10', '13', '20'];
 export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { state, dispatch, currency, format } = useCalculator();
   const { spacing, typography, colors } = useTheme();
+  const { isDark, setDark } = useThemeMode();
 
   const evenMode = state.splitMode === 'even';
   const itemsMode = state.splitMode === 'items';
@@ -32,7 +33,7 @@ export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={{ gap: spacing.lg }}>
-        <Text style={[typography.heading, { color: colors.textPrimary }]}>Bill options</Text>
+        <Text style={[typography.heading, { color: colors.textPrimary }]}>Bill Options</Text>
 
         <View style={{ gap: spacing.sm }}>
           <Text style={[typography.label, { color: colors.textTertiary }]}>Currency</Text>
@@ -159,6 +160,28 @@ export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: 
               onValueChange={(v) => dispatch({ type: 'setRoundUpSuggestion', value: v })}
               accessibilityLabel="Suggest a round total"
             />
+          </View>
+        </View>
+
+        <View style={{ gap: spacing.sm }}>
+          <Text style={[typography.label, { color: colors.textTertiary }]}>App options</Text>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <View style={{ flex: 1, paddingRight: spacing.md }}>
+              <Text style={[typography.subhead, { color: colors.textPrimary, fontWeight: '600' }]}>
+                Dark mode
+              </Text>
+              <Text style={[typography.footnote, { color: colors.textTertiary }]}>
+                On for the calm dark look; off for light.
+              </Text>
+            </View>
+            <Toggle value={isDark} onValueChange={setDark} accessibilityLabel="Dark mode" />
           </View>
         </View>
       </View>

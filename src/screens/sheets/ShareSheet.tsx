@@ -16,7 +16,7 @@ const SHEET_DROP = 28;
 
 export function ShareSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { state, results, format } = useCalculator();
-  const { spacing, typography, colors } = useTheme();
+  const { spacing, typography, colors, radii } = useTheme();
   const cardRef = useRef<View>(null);
   const [busy, setBusy] = useState(false);
 
@@ -67,7 +67,11 @@ export function ShareSheet({ visible, onClose }: { visible: boolean; onClose: ()
       <View style={{ gap: spacing.lg }}>
         <Text style={[typography.heading, { color: colors.textPrimary }]}>Share the split</Text>
         <View style={styles.preview}>
-          <ShareCard ref={cardRef} data={data} format={format} />
+          {/* Soft shadow on the wrapper (not the captured card) so the white
+              card's edges read against the white sheet in light mode. */}
+          <View style={[styles.cardShadow, { borderRadius: radii.lg }]}>
+            <ShareCard ref={cardRef} data={data} format={format} />
+          </View>
         </View>
         <Button
           title={busy ? 'Preparing…' : 'Share as image'}
@@ -85,5 +89,14 @@ export function ShareSheet({ visible, onClose }: { visible: boolean; onClose: ()
 const styles = StyleSheet.create({
   preview: {
     alignItems: 'center',
+  },
+  cardShadow: {
+    backgroundColor: '#FFFFFF',
+    borderCurve: 'continuous',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    elevation: 8,
   },
 });

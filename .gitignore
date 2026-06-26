@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# generated App Store screenshots (recreate via scripts/appstore-screenshots.mjs)
+/design/appstore/

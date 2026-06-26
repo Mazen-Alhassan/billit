@@ -19,6 +19,7 @@ export function demoSnapshot(splitMode: SplitMode = 'even'): CalculatorSnapshot 
       { id: 'p1', name: 'You' },
       { id: 'p2', name: 'Maya' },
       { id: 'p3', name: 'Sam' },
+      { id: 'p4', name: 'Priya' },
     ],
     // Items sum to the same $84.50 bill so modes feel consistent
     items: [

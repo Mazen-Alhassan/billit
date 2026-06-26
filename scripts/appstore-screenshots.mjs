@@ -34,14 +34,15 @@ const LEDGER = JSON.stringify([
   { id: 'l1', name: 'Maya', amountCents: 2800, currencyCode: 'USD', placeName: 'Via Carota', createdAt: Date.now() - 2 * 86400000 },
   { id: 'l2', name: 'Sam', amountCents: 3140, currencyCode: 'USD', placeName: 'Lucali', createdAt: Date.now() - 4 * 86400000 },
   { id: 'l3', name: 'Jordan', amountCents: 1600, currencyCode: 'USD', placeName: 'Via Carota', createdAt: Date.now() - 6 * 86400000 },
+  { id: 'l4', name: 'Priya', amountCents: 2450, currencyCode: 'USD', placeName: 'Lucali', createdAt: Date.now() - 8 * 86400000 },
 ]);
 
 const SCREENS = [
   { name: '1-total', query: 'demo=1' }, //                          hero total with tip
   { name: '2-itemized', query: 'demo=1&screen=uneven&mode=items' }, // assign items per person
-  { name: '3-share', query: 'demo=1&sheet=share' }, //              shareable split card
+  { name: '3-share', query: 'demo=1&sheet=share', wait: 4200 }, //  shareable split card (sheet needs extra settle time)
   { name: '4-history', query: 'demo=1&screen=history' }, //         saved bills
-  { name: '5-iou', query: 'onboarding=0', seedLedger: true, scrollY: 320 }, // who owes you
+  { name: '5-iou', query: 'onboarding=0', seedLedger: true, scrollY: 360 }, // who owes you
   { name: '6-options', query: 'demo=1&sheet=options' }, //          options sheet
   { name: '7-welcome', query: 'onboarding=1' }, //                  onboarding
 ];
@@ -74,7 +75,11 @@ for (const mode of modes) {
         viewport: { width: size.w, height: size.h },
         deviceScaleFactor: size.scale,
         colorScheme: mode,
-        isMobile: true,
+        // Snap reanimated entrances to their final state so bottom sheets sit
+        // fully open (no residual entrance transform that clips the bottom).
+        reducedMotion: 'reduce',
+        // NB: no isMobile — it inflates window.innerHeight past the capture
+        // frame (985 vs 956), pushing bottom-anchored sheets off the bottom.
         hasTouch: true,
       });
       await ctx.addInitScript(
@@ -87,7 +92,7 @@ for (const mode of modes) {
       const page = await ctx.newPage();
       await page.goto(`${BASE}/?${screen.query}`, { waitUntil: 'networkidle', timeout: 180_000 });
       await page.addStyleTag({ content: NO_OUTLINE });
-      await page.waitForTimeout(2000);
+      await page.waitForTimeout(screen.wait ?? 2000);
       if (screen.scrollY) {
         await page.mouse.move(size.w / 2, size.h / 2);
         await page.mouse.wheel(0, screen.scrollY);

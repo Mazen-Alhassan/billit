@@ -1,7 +1,8 @@
 /**
- * Premium App Store marketing screenshots for billit: angled 3D device frames
- * on a lively layered-jade background with Space Grotesk headlines, an honest
- * "trust" slide, and a two-slot panorama. Rendered at exact App Store sizes.
+ * Premium App Store marketing screenshots for billit: straight device frames on
+ * a lively layered-jade background with Space Grotesk headlines, an honest
+ * "trust" slide, a two-slot phone panorama, and a wide iPad layout (phone +
+ * side headline/bullets). Rendered at exact App Store sizes.
  *
  *   node scripts/appstore-hero.mjs
  *
@@ -16,18 +17,18 @@ const b64 = (p) => readFileSync(p).toString('base64');
 const FONT_BOLD = b64(`${FONT_DIR}/700Bold/SpaceGrotesk_700Bold.ttf`);
 const FONT_MED = b64(`${FONT_DIR}/500Medium/SpaceGrotesk_500Medium.ttf`);
 
-const SIZES = [
-  { id: 'iphone-6.9', w: 1320, h: 2868, src: 'iphone-6.9' },
-  { id: 'iphone-6.5', w: 1242, h: 2688, src: 'iphone-6.5' },
-];
+const PHONE_SIZES = [{ id: 'iphone-6.5', w: 1242, h: 2688, src: 'iphone-6.5' }];
+const IPAD = { id: 'ipad-13', w: 2064, h: 2752, src: 'iphone-6.9' };
 
-const shot = (size, name) => b64(`${ROOT}/design/appstore/dark/${size.src}/${name}.png`);
+const shotFor = (folder, name) => b64(`${ROOT}/design/appstore/dark/${folder}/${name}.png`);
 const headHtml = (segs) =>
   segs.map((s) => (s.a ? `<span class="a">${s.t}</span>` : s.t)).join('').replace(/\n/g, '<br>');
+const check = (px) =>
+  `<div style="flex:none;width:${px}px;height:${px}px;border-radius:50%;background:rgba(52,211,155,.16);display:flex;align-items:center;justify-content:center"><div style="width:${Math.round(px*0.42)}px;height:${Math.round(px*0.22)}px;border-left:${Math.round(px*0.09)}px solid #34D39B;border-bottom:${Math.round(px*0.09)}px solid #34D39B;transform:rotate(-45deg) translate(8%,-28%)"></div></div>`;
 
-const SLIDES = [
+const PHONE_SLIDES = [
   {
-    name: '1-hero', kind: 'standard', shot: '1-total', tilt: 'right',
+    name: '1-hero', kind: 'standard', shot: '1-total',
     eyebrow: 'SPLIT · SHARE · SETTLE',
     headline: [{ t: 'Split the bill,\n' }, { t: 'keep the calm', a: true }, { t: '.' }],
   },
@@ -49,19 +50,37 @@ const SLIDES = [
     ],
   },
   {
-    name: '5-iou', kind: 'standard', shot: '5-iou', tilt: 'left',
+    name: '5-iou', kind: 'standard', shot: '5-iou',
     eyebrow: 'A GENTLE RUNNING TAB',
     headline: [{ t: 'Never chase a\n' }, { t: 'friend', a: true }, { t: ' again.' }],
   },
   {
-    name: '6-welcome', kind: 'standard', shot: '7-welcome', tilt: 'right',
+    name: '6-welcome', kind: 'standard', shot: '7-welcome',
     eyebrow: 'CALM MONEY',
     headline: [{ t: 'Split it. Share it.\n' }, { t: 'Settle up', a: true }, { t: '.' }],
   },
 ];
 
+const IPAD_SLIDES = [
+  {
+    name: '1-hero', shot: '1-total', eyebrow: 'SPLIT · SHARE · SETTLE',
+    headline: [{ t: 'Split the bill,\n' }, { t: 'keep the calm', a: true }, { t: '.' }],
+    bullets: ['Even or itemized splits', 'Tip & tax handled for you', 'Round up to a clean total'],
+  },
+  {
+    name: '2-iou', shot: '5-iou', eyebrow: 'A GENTLE RUNNING TAB',
+    headline: [{ t: 'Never chase a\n' }, { t: 'friend', a: true }, { t: ' again.' }],
+    bullets: ['See who still owes you', 'Send a friendly nudge', 'Kept only on your phone'],
+  },
+  {
+    name: '3-trust', shot: '3-share', eyebrow: 'PRIVATE BY DESIGN',
+    headline: [{ t: 'Yours ' }, { t: 'alone', a: true }, { t: '.' }],
+    bullets: ['No account, ever', 'No ads, no tracking', 'Works fully offline'],
+  },
+];
+
 const NOISE =
-  "data:image/svg+xml;utf8," +
+  'data:image/svg+xml;utf8,' +
   encodeURIComponent(
     `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`,
   );
@@ -77,14 +96,13 @@ function css(w, h) {
         radial-gradient(46% 34% at 88% 26%, rgba(22,150,112,.20), transparent 72%),
         radial-gradient(70% 55% at 50% 122%, rgba(52,211,155,.30), transparent 60%),
         linear-gradient(180deg,#0E1A16 0%,#0B100E 52%,#080B0A 100%);}
-    .noise{position:absolute;inset:0;background-image:url("${NOISE}");background-size:${Math.round(w*0.3)}px;
-      opacity:.05;mix-blend-mode:overlay;pointer-events:none}
+    .noise{position:absolute;inset:0;background-image:url("${NOISE}");background-size:${Math.round(w*0.18)}px;opacity:.05;mix-blend-mode:overlay;pointer-events:none}
     .vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.45));pointer-events:none}
     .eyebrow{font-weight:500;color:#34D39B;letter-spacing:${Math.round(w*0.004)}px;text-transform:uppercase}
     .head{font-weight:700;color:#EAF1ED;line-height:1.02;letter-spacing:-${Math.round(w*0.0018)}px}
     .head .a{color:#34D39B}
     .phone{background:linear-gradient(155deg,#2A322E,#0B0E0D);border-radius:var(--r);padding:var(--bz);
-      filter:drop-shadow(0 ${Math.round(h*0.03)}px ${Math.round(h*0.045)}px rgba(0,0,0,.6));}
+      filter:drop-shadow(0 ${Math.round(h*0.028)}px ${Math.round(h*0.045)}px rgba(0,0,0,.6));}
     .phone img{display:block;width:100%;border-radius:calc(var(--r) - var(--bz));}
     .glow{position:absolute;border-radius:50%;background:radial-gradient(closest-side, rgba(52,211,155,.5), transparent);filter:blur(${Math.round(w*0.06)}px)}
   `;
@@ -93,17 +111,14 @@ function css(w, h) {
 function standard(slide, size) {
   const { w, h } = size;
   const r = Math.round(w * 0.075), bz = Math.round(w * 0.011);
-  const tilt = slide.tilt === 'left'
-    ? 'perspective(2600px) rotateY(15deg) rotateX(3.5deg) rotateZ(1.4deg)'
-    : 'perspective(2600px) rotateY(-15deg) rotateX(3.5deg) rotateZ(-1.4deg)';
-  const phoneW = Math.round(w * 0.72);
-  const offset = slide.tilt === 'left' ? -Math.round(w * 0.04) : Math.round(w * 0.04);
+  const phoneW = Math.round(w * 0.74);
+  const left = Math.round((w - phoneW) / 2);
   return `<div class="stage"><div class="noise"></div>
     <div class="eyebrow" style="position:absolute;top:${Math.round(h*0.055)}px;left:0;width:${w}px;text-align:center;font-size:${Math.round(w*0.026)}px">${slide.eyebrow}</div>
     <div class="head" style="position:absolute;top:${Math.round(h*0.092)}px;left:0;width:${w}px;text-align:center;font-size:${Math.round(w*0.084)}px">${headHtml(slide.headline)}</div>
-    <div class="glow" style="width:${Math.round(w*0.9)}px;height:${Math.round(w*0.9)}px;left:${(w-Math.round(w*0.9))/2+offset}px;top:${Math.round(h*0.42)}px"></div>
-    <div style="position:absolute;top:${Math.round(h*0.30)}px;left:${(w-phoneW)/2+offset}px;width:${phoneW}px;transform:${tilt};transform-origin:center top;">
-      <div class="phone" style="--r:${r}px;--bz:${bz}px"><img src="data:image/png;base64,${shot(size, slide.shot)}"></div>
+    <div class="glow" style="width:${Math.round(w*0.9)}px;height:${Math.round(w*0.9)}px;left:${(w-Math.round(w*0.9))/2}px;top:${Math.round(h*0.42)}px"></div>
+    <div style="position:absolute;top:${Math.round(h*0.295)}px;left:${left}px;width:${phoneW}px">
+      <div class="phone" style="--r:${r}px;--bz:${bz}px"><img src="data:image/png;base64,${shotFor(size.src, slide.shot)}"></div>
     </div>
     <div class="vig"></div></div>`;
 }
@@ -116,9 +131,7 @@ function trust(slide, size) {
       ([t, d]) => `<div style="display:flex;gap:${Math.round(w*0.03)}px;align-items:center;width:${cardW}px;
         background:rgba(255,255,255,.045);border:1.5px solid rgba(52,211,155,.18);border-radius:${Math.round(w*0.04)}px;
         padding:${Math.round(w*0.04)}px ${Math.round(w*0.045)}px;margin:0 auto ${Math.round(h*0.018)}px">
-        <div style="flex:none;width:${Math.round(w*0.075)}px;height:${Math.round(w*0.075)}px;border-radius:50%;
-          background:rgba(52,211,155,.16);display:flex;align-items:center;justify-content:center">
-          <div style="width:${Math.round(w*0.03)}px;height:${Math.round(w*0.016)}px;border-left:${Math.round(w*0.007)}px solid #34D39B;border-bottom:${Math.round(w*0.007)}px solid #34D39B;transform:rotate(-45deg) translate(5%,-30%)"></div></div>
+        ${check(Math.round(w*0.075))}
         <div><div style="font-weight:700;color:#EAF1ED;font-size:${Math.round(w*0.038)}px">${t}</div>
           <div style="font-weight:500;color:#9FB1AA;font-size:${Math.round(w*0.026)}px;margin-top:${Math.round(h*0.004)}px;line-height:1.3">${d}</div></div></div>`,
     )
@@ -136,53 +149,84 @@ function panorama(slide, size) {
   const { w, h } = size;
   const W = w * 2;
   const r = Math.round(w * 0.072), bz = Math.round(w * 0.011);
-  const pw = Math.round(w * 0.64);
-  // two phones, angled toward each other, bridging the centre seam (x = w)
-  const leftX = Math.round(w * 0.72) - pw / 2;
-  const rightX = Math.round(w * 1.28) - pw / 2;
-  return `<div class="stage" style="width:${W}px"><div class="noise" style="background-size:${Math.round(w*0.3)}px"></div>
+  const pw = Math.round(w * 0.60);
+  const aLeft = Math.round(w * 0.74 - pw / 2); // phone A centred at 0.74w
+  const bLeft = Math.round(w * 1.26 - pw / 2); // phone B centred at 1.26w
+  const top = Math.round(h * 0.33);
+  return `<div class="stage" style="width:${W}px"><div class="noise"></div>
     <div class="glow" style="width:${Math.round(w*1.1)}px;height:${Math.round(w*1.1)}px;left:${w-Math.round(w*0.55)}px;top:${Math.round(h*0.34)}px"></div>
     <div class="eyebrow" style="position:absolute;top:${Math.round(h*0.07)}px;left:0;width:${w}px;text-align:center;font-size:${Math.round(w*0.026)}px">${slide.eyebrowA}</div>
     <div class="head" style="position:absolute;top:${Math.round(h*0.105)}px;left:0;width:${w}px;text-align:center;font-size:${Math.round(w*0.082)}px">${headHtml(slide.headlineA)}</div>
     <div class="eyebrow" style="position:absolute;top:${Math.round(h*0.07)}px;left:${w}px;width:${w}px;text-align:center;font-size:${Math.round(w*0.026)}px">${slide.eyebrowB}</div>
     <div class="head" style="position:absolute;top:${Math.round(h*0.105)}px;left:${w}px;width:${w}px;text-align:center;font-size:${Math.round(w*0.082)}px">${headHtml(slide.headlineB)}</div>
-    <div style="position:absolute;top:${Math.round(h*0.34)}px;left:${leftX}px;width:${pw}px;transform:perspective(2800px) rotateY(18deg) rotateX(3deg) rotateZ(1.6deg);transform-origin:center top">
-      <div class="phone" style="--r:${r}px;--bz:${bz}px"><img src="data:image/png;base64,${shot(size, slide.shotA)}"></div></div>
-    <div style="position:absolute;top:${Math.round(h*0.30)}px;left:${rightX}px;width:${pw}px;transform:perspective(2800px) rotateY(-18deg) rotateX(3deg) rotateZ(-1.6deg);transform-origin:center top">
-      <div class="phone" style="--r:${r}px;--bz:${bz}px"><img src="data:image/png;base64,${shot(size, slide.shotB)}"></div></div>
+    <div style="position:absolute;top:${top}px;left:${aLeft}px;width:${pw}px">
+      <div class="phone" style="--r:${r}px;--bz:${bz}px"><img src="data:image/png;base64,${shotFor(size.src, slide.shotA)}"></div></div>
+    <div style="position:absolute;top:${top}px;left:${bLeft}px;width:${pw}px">
+      <div class="phone" style="--r:${r}px;--bz:${bz}px"><img src="data:image/png;base64,${shotFor(size.src, slide.shotB)}"></div></div>
     <div class="vig" style="width:${W}px"></div></div>`;
+}
+
+function ipad(slide, size) {
+  const { w, h } = size;
+  const r = Math.round(w * 0.05), bz = Math.round(w * 0.0075);
+  const pad = Math.round(w * 0.08);
+  const bullets = slide.bullets
+    .map(
+      (t) => `<div style="display:flex;align-items:center;gap:${Math.round(w*0.02)}px;margin-top:${Math.round(h*0.024)}px">
+        ${check(Math.round(w*0.034))}
+        <div style="color:#C8D5CE;font-weight:500;font-size:${Math.round(w*0.026)}px">${t}</div></div>`,
+    )
+    .join('');
+  return `<div class="stage" style="display:flex;align-items:center;padding:0 ${pad}px;gap:${Math.round(w*0.04)}px">
+    <div class="noise"></div>
+    <div class="glow" style="width:${Math.round(w*0.5)}px;height:${Math.round(w*0.5)}px;right:${Math.round(w*0.0)}px;left:auto;top:${Math.round(h*0.28)}px"></div>
+    <div style="position:relative;z-index:2;width:46%">
+      <div class="eyebrow" style="font-size:${Math.round(w*0.019)}px">${slide.eyebrow}</div>
+      <div class="head" style="font-size:${Math.round(w*0.07)}px;margin-top:${Math.round(h*0.018)}px">${headHtml(slide.headline)}</div>
+      <div style="margin-top:${Math.round(h*0.028)}px">${bullets}</div>
+    </div>
+    <div style="position:relative;z-index:2;width:54%;display:flex;justify-content:center">
+      <div class="phone" style="--r:${r}px;--bz:${bz}px;width:${Math.round(w*0.42)}px"><img src="data:image/png;base64,${shotFor(size.src, slide.shot)}"></div>
+    </div>
+    <div class="vig"></div></div>`;
+}
+
+async function render(browser, outDir, body, viewportW, h, clips) {
+  const page = await browser.newPage({ viewport: { width: viewportW, height: h }, deviceScaleFactor: 1 });
+  await page.setContent(`<style>${css(clips[0].width, h)}</style>${body}`, { waitUntil: 'load' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  for (const c of clips) {
+    await page.screenshot({ path: `${outDir}/${c.name}.png`, clip: { x: c.x, y: 0, width: c.width, height: h } });
+    console.log(`✓ ${outDir}/${c.name}.png`);
+  }
+  await page.close();
 }
 
 const browser = await chromium.launch();
 
-for (const size of SIZES) {
+for (const size of PHONE_SIZES) {
   const outDir = `${ROOT}/design/appstore/hero/${size.id}`;
   mkdirSync(outDir, { recursive: true });
-
-  for (const slide of SLIDES) {
+  for (const slide of PHONE_SLIDES) {
     if (slide.kind === 'panorama') {
-      const page = await browser.newPage({ viewport: { width: size.w * 2, height: size.h }, deviceScaleFactor: 1 });
-      await page.addStyleTag({ content: css(size.w, size.h) });
-      await page.setContent(`<style>${css(size.w, size.h)}</style>${panorama(slide, size)}`, { waitUntil: 'load' });
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(300);
-      for (const [i, suffix] of [['a'], ['b']].entries()) {
-        const path = `${outDir}/${slide.base}-${suffix}.png`;
-        await page.screenshot({ path, clip: { x: i * size.w, y: 0, width: size.w, height: size.h } });
-        console.log(`✓ ${path}`);
-      }
-      await page.close();
-      continue;
+      await render(browser, outDir, panorama(slide, size), size.w * 2, size.h, [
+        { name: `${slide.base}-a`, x: 0, width: size.w },
+        { name: `${slide.base}-b`, x: size.w, width: size.w },
+      ]);
+    } else {
+      const body = slide.kind === 'trust' ? trust(slide, size) : standard(slide, size);
+      await render(browser, outDir, body, size.w, size.h, [{ name: slide.name, x: 0, width: size.w }]);
     }
-    const body = slide.kind === 'trust' ? trust(slide, size) : standard(slide, size);
-    const page = await browser.newPage({ viewport: { width: size.w, height: size.h }, deviceScaleFactor: 1 });
-    await page.setContent(`<style>${css(size.w, size.h)}</style>${body}`, { waitUntil: 'load' });
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(300);
-    const path = `${outDir}/${slide.name}.png`;
-    await page.screenshot({ path, clip: { x: 0, y: 0, width: size.w, height: size.h } });
-    console.log(`✓ ${path}`);
-    await page.close();
+  }
+}
+
+// iPad — wide layout (phone + side headline/bullets)
+{
+  const outDir = `${ROOT}/design/appstore/hero/${IPAD.id}`;
+  mkdirSync(outDir, { recursive: true });
+  for (const slide of IPAD_SLIDES) {
+    await render(browser, outDir, ipad(slide, IPAD), IPAD.w, IPAD.h, [{ name: slide.name, x: 0, width: IPAD.w }]);
   }
 }
 

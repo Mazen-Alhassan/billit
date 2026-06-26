@@ -22,7 +22,8 @@ const ROOT = 'design/appstore';
 // logical w/h × scale = required App Store pixel size
 const ALL_SIZES = [
   { id: 'iphone-6.9', w: 440, h: 956, scale: 3 }, //  1320 × 2868  (iPhone 16 Pro Max — required)
-  { id: 'iphone-6.7', w: 430, h: 932, scale: 3 }, //  1290 × 2796  (also accepted)
+  { id: 'iphone-6.7', w: 430, h: 932, scale: 3 }, //  1290 × 2796  (also accepted by the 6.9" slot)
+  { id: 'iphone-6.5', w: 414, h: 896, scale: 3 }, //  1242 × 2688  (6.5" Display slot)
   { id: 'ipad-13', w: 1032, h: 1376, scale: 2 }, //   2064 × 2752  (iPad Pro 13" — required if iPad-supported)
 ];
 

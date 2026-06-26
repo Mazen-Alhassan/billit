@@ -1,10 +1,12 @@
 /**
- * Premium App Store marketing screenshots for billit: straight device frames on
- * a lively layered-jade background with Space Grotesk headlines, an honest
- * "trust" slide, a two-slot phone panorama, and a wide iPad layout (phone +
- * side headline/bullets). Rendered at exact App Store sizes.
+ * Premium App Store marketing screenshots for billit (iPhone 6.5): straight,
+ * centered device frames on a lively layered-jade background with Space Grotesk
+ * headlines, plus an honest "trust" slide. Rendered at exact App Store size.
  *
  *   node scripts/appstore-hero.mjs
+ *
+ * iPad is intentionally NOT handled here — iPad uses the real app screenshots at
+ * iPad proportions (see scripts/appstore-screenshots.mjs, size ipad-13).
  *
  * Output: design/appstore/hero/<size>/<name>.png   (gitignored build artifact)
  */
@@ -17,8 +19,7 @@ const b64 = (p) => readFileSync(p).toString('base64');
 const FONT_BOLD = b64(`${FONT_DIR}/700Bold/SpaceGrotesk_700Bold.ttf`);
 const FONT_MED = b64(`${FONT_DIR}/500Medium/SpaceGrotesk_500Medium.ttf`);
 
-const PHONE_SIZES = [{ id: 'iphone-6.5', w: 1242, h: 2688, src: 'iphone-6.5' }];
-const IPAD = { id: 'ipad-13', w: 2064, h: 2752, src: 'iphone-6.9' };
+const SIZES = [{ id: 'iphone-6.5', w: 1242, h: 2688, src: 'iphone-6.5' }];
 
 const shotFor = (folder, name) => b64(`${ROOT}/design/appstore/dark/${folder}/${name}.png`);
 const headHtml = (segs) =>
@@ -26,17 +27,21 @@ const headHtml = (segs) =>
 const check = (px) =>
   `<div style="flex:none;width:${px}px;height:${px}px;border-radius:50%;background:rgba(52,211,155,.16);display:flex;align-items:center;justify-content:center"><div style="width:${Math.round(px*0.42)}px;height:${Math.round(px*0.22)}px;border-left:${Math.round(px*0.09)}px solid #34D39B;border-bottom:${Math.round(px*0.09)}px solid #34D39B;transform:rotate(-45deg) translate(8%,-28%)"></div></div>`;
 
-const PHONE_SLIDES = [
+const SLIDES = [
   {
     name: '1-hero', kind: 'standard', shot: '1-total',
     eyebrow: 'SPLIT · SHARE · SETTLE',
     headline: [{ t: 'Split the bill,\n' }, { t: 'keep the calm', a: true }, { t: '.' }],
   },
   {
-    kind: 'panorama', base: '2-flow', shotA: '2-itemized', shotB: '3-share',
-    eyebrowA: 'ITEMIZE', eyebrowB: 'SHARE',
-    headlineA: [{ t: 'Down to the\n' }, { t: 'last bite', a: true }, { t: '.' }],
-    headlineB: [{ t: 'Then send\n' }, { t: 'their share', a: true }, { t: '.' }],
+    name: '2-itemize', kind: 'standard', shot: '2-itemized',
+    eyebrow: 'ITEMIZE',
+    headline: [{ t: 'Down to the\n' }, { t: 'last bite', a: true }, { t: '.' }],
+  },
+  {
+    name: '3-share', kind: 'standard', shot: '3-share',
+    eyebrow: 'SHARE',
+    headline: [{ t: 'Then send\n' }, { t: 'their share', a: true }, { t: '.' }],
   },
   {
     name: '4-trust', kind: 'trust',
@@ -58,24 +63,6 @@ const PHONE_SLIDES = [
     name: '6-welcome', kind: 'standard', shot: '7-welcome',
     eyebrow: 'CALM MONEY',
     headline: [{ t: 'Split it. Share it.\n' }, { t: 'Settle up', a: true }, { t: '.' }],
-  },
-];
-
-const IPAD_SLIDES = [
-  {
-    name: '1-hero', shot: '1-total', eyebrow: 'SPLIT · SHARE · SETTLE',
-    headline: [{ t: 'Split the bill,\n' }, { t: 'keep the calm', a: true }, { t: '.' }],
-    bullets: ['Even or itemized splits', 'Tip & tax handled for you', 'Round up to a clean total'],
-  },
-  {
-    name: '2-iou', shot: '5-iou', eyebrow: 'A GENTLE RUNNING TAB',
-    headline: [{ t: 'Never chase a\n' }, { t: 'friend', a: true }, { t: ' again.' }],
-    bullets: ['See who still owes you', 'Send a friendly nudge', 'Kept only on your phone'],
-  },
-  {
-    name: '3-trust', shot: '3-share', eyebrow: 'PRIVATE BY DESIGN',
-    headline: [{ t: 'Yours ' }, { t: 'alone', a: true }, { t: '.' }],
-    bullets: ['No account, ever', 'No ads, no tracking', 'Works fully offline'],
   },
 ];
 
@@ -111,13 +98,14 @@ function css(w, h) {
 function standard(slide, size) {
   const { w, h } = size;
   const r = Math.round(w * 0.075), bz = Math.round(w * 0.011);
-  const phoneW = Math.round(w * 0.74);
+  const phoneW = Math.round(w * 0.72); // centred, fully visible
   const left = Math.round((w - phoneW) / 2);
+  const top = Math.round(h * 0.225); // raised so the device isn't clipped at the bottom
   return `<div class="stage"><div class="noise"></div>
     <div class="eyebrow" style="position:absolute;top:${Math.round(h*0.055)}px;left:0;width:${w}px;text-align:center;font-size:${Math.round(w*0.026)}px">${slide.eyebrow}</div>
     <div class="head" style="position:absolute;top:${Math.round(h*0.092)}px;left:0;width:${w}px;text-align:center;font-size:${Math.round(w*0.084)}px">${headHtml(slide.headline)}</div>
-    <div class="glow" style="width:${Math.round(w*0.9)}px;height:${Math.round(w*0.9)}px;left:${(w-Math.round(w*0.9))/2}px;top:${Math.round(h*0.42)}px"></div>
-    <div style="position:absolute;top:${Math.round(h*0.295)}px;left:${left}px;width:${phoneW}px">
+    <div class="glow" style="width:${Math.round(w*0.9)}px;height:${Math.round(w*0.9)}px;left:${(w-Math.round(w*0.9))/2}px;top:${Math.round(h*0.36)}px"></div>
+    <div style="position:absolute;top:${top}px;left:${left}px;width:${phoneW}px">
       <div class="phone" style="--r:${r}px;--bz:${bz}px"><img src="data:image/png;base64,${shotFor(size.src, slide.shot)}"></div>
     </div>
     <div class="vig"></div></div>`;
@@ -145,90 +133,20 @@ function trust(slide, size) {
     <div class="vig"></div></div>`;
 }
 
-function panorama(slide, size) {
-  const { w, h } = size;
-  const W = w * 2;
-  const r = Math.round(w * 0.072), bz = Math.round(w * 0.011);
-  const pw = Math.round(w * 0.60);
-  const aLeft = Math.round(w * 0.74 - pw / 2); // phone A centred at 0.74w
-  const bLeft = Math.round(w * 1.26 - pw / 2); // phone B centred at 1.26w
-  const top = Math.round(h * 0.33);
-  return `<div class="stage" style="width:${W}px"><div class="noise"></div>
-    <div class="glow" style="width:${Math.round(w*1.1)}px;height:${Math.round(w*1.1)}px;left:${w-Math.round(w*0.55)}px;top:${Math.round(h*0.34)}px"></div>
-    <div class="eyebrow" style="position:absolute;top:${Math.round(h*0.07)}px;left:0;width:${w}px;text-align:center;font-size:${Math.round(w*0.026)}px">${slide.eyebrowA}</div>
-    <div class="head" style="position:absolute;top:${Math.round(h*0.105)}px;left:0;width:${w}px;text-align:center;font-size:${Math.round(w*0.082)}px">${headHtml(slide.headlineA)}</div>
-    <div class="eyebrow" style="position:absolute;top:${Math.round(h*0.07)}px;left:${w}px;width:${w}px;text-align:center;font-size:${Math.round(w*0.026)}px">${slide.eyebrowB}</div>
-    <div class="head" style="position:absolute;top:${Math.round(h*0.105)}px;left:${w}px;width:${w}px;text-align:center;font-size:${Math.round(w*0.082)}px">${headHtml(slide.headlineB)}</div>
-    <div style="position:absolute;top:${top}px;left:${aLeft}px;width:${pw}px">
-      <div class="phone" style="--r:${r}px;--bz:${bz}px"><img src="data:image/png;base64,${shotFor(size.src, slide.shotA)}"></div></div>
-    <div style="position:absolute;top:${top}px;left:${bLeft}px;width:${pw}px">
-      <div class="phone" style="--r:${r}px;--bz:${bz}px"><img src="data:image/png;base64,${shotFor(size.src, slide.shotB)}"></div></div>
-    <div class="vig" style="width:${W}px"></div></div>`;
-}
-
-function ipad(slide, size) {
-  const { w, h } = size;
-  const r = Math.round(w * 0.05), bz = Math.round(w * 0.0075);
-  const pad = Math.round(w * 0.08);
-  const bullets = slide.bullets
-    .map(
-      (t) => `<div style="display:flex;align-items:center;gap:${Math.round(w*0.02)}px;margin-top:${Math.round(h*0.024)}px">
-        ${check(Math.round(w*0.034))}
-        <div style="color:#C8D5CE;font-weight:500;font-size:${Math.round(w*0.026)}px">${t}</div></div>`,
-    )
-    .join('');
-  return `<div class="stage" style="display:flex;align-items:center;padding:0 ${pad}px;gap:${Math.round(w*0.04)}px">
-    <div class="noise"></div>
-    <div class="glow" style="width:${Math.round(w*0.5)}px;height:${Math.round(w*0.5)}px;right:${Math.round(w*0.0)}px;left:auto;top:${Math.round(h*0.28)}px"></div>
-    <div style="position:relative;z-index:2;width:46%">
-      <div class="eyebrow" style="font-size:${Math.round(w*0.019)}px">${slide.eyebrow}</div>
-      <div class="head" style="font-size:${Math.round(w*0.07)}px;margin-top:${Math.round(h*0.018)}px">${headHtml(slide.headline)}</div>
-      <div style="margin-top:${Math.round(h*0.028)}px">${bullets}</div>
-    </div>
-    <div style="position:relative;z-index:2;width:54%;display:flex;justify-content:center">
-      <div class="phone" style="--r:${r}px;--bz:${bz}px;width:${Math.round(w*0.42)}px"><img src="data:image/png;base64,${shotFor(size.src, slide.shot)}"></div>
-    </div>
-    <div class="vig"></div></div>`;
-}
-
-async function render(browser, outDir, body, viewportW, h, clips) {
-  const page = await browser.newPage({ viewport: { width: viewportW, height: h }, deviceScaleFactor: 1 });
-  await page.setContent(`<style>${css(clips[0].width, h)}</style>${body}`, { waitUntil: 'load' });
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(300);
-  for (const c of clips) {
-    await page.screenshot({ path: `${outDir}/${c.name}.png`, clip: { x: c.x, y: 0, width: c.width, height: h } });
-    console.log(`✓ ${outDir}/${c.name}.png`);
-  }
-  await page.close();
-}
-
 const browser = await chromium.launch();
-
-for (const size of PHONE_SIZES) {
+for (const size of SIZES) {
   const outDir = `${ROOT}/design/appstore/hero/${size.id}`;
   mkdirSync(outDir, { recursive: true });
-  for (const slide of PHONE_SLIDES) {
-    if (slide.kind === 'panorama') {
-      await render(browser, outDir, panorama(slide, size), size.w * 2, size.h, [
-        { name: `${slide.base}-a`, x: 0, width: size.w },
-        { name: `${slide.base}-b`, x: size.w, width: size.w },
-      ]);
-    } else {
-      const body = slide.kind === 'trust' ? trust(slide, size) : standard(slide, size);
-      await render(browser, outDir, body, size.w, size.h, [{ name: slide.name, x: 0, width: size.w }]);
-    }
+  for (const slide of SLIDES) {
+    const body = slide.kind === 'trust' ? trust(slide, size) : standard(slide, size);
+    const page = await browser.newPage({ viewport: { width: size.w, height: size.h }, deviceScaleFactor: 1 });
+    await page.setContent(`<style>${css(size.w, size.h)}</style>${body}`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${outDir}/${slide.name}.png`, clip: { x: 0, y: 0, width: size.w, height: size.h } });
+    console.log(`✓ ${outDir}/${slide.name}.png`);
+    await page.close();
   }
 }
-
-// iPad — wide layout (phone + side headline/bullets)
-{
-  const outDir = `${ROOT}/design/appstore/hero/${IPAD.id}`;
-  mkdirSync(outDir, { recursive: true });
-  for (const slide of IPAD_SLIDES) {
-    await render(browser, outDir, ipad(slide, IPAD), IPAD.w, IPAD.h, [{ name: slide.name, x: 0, width: IPAD.w }]);
-  }
-}
-
 await browser.close();
 console.log('done');

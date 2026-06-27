@@ -41,13 +41,6 @@
           }
         }
       ],
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Billit uses your photo library so you can pick a receipt photo to split.",
-          "cameraPermission": "Billit uses the camera so you can scan a receipt to split."
-        }
-      ],
       "expo-video",
       [
         "expo-build-properties",

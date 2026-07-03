@@ -17,12 +17,18 @@ export interface Iou {
   /** Where the split happened, if named */
   placeName: string | null;
   createdAt: number;
+  /** Groups every IOU created by one save, so reminders can batch per restaurant. */
+  batchId: string;
 }
 
-export type NewIou = Omit<Iou, 'id' | 'createdAt'>;
+export type NewIou = Omit<Iou, 'id' | 'createdAt' | 'batchId'>;
 
 function newId(): string {
   return `iou_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function newBatchId(): string {
+  return `batch_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export async function loadIous(): Promise<Iou[]> {
@@ -30,13 +36,22 @@ export async function loadIous(): Promise<Iou[]> {
     const raw = await AsyncStorage.getItem(KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (i): i is Iou =>
-        !!i &&
-        typeof i === 'object' &&
-        typeof (i as Iou).id === 'string' &&
-        typeof (i as Iou).name === 'string' &&
-        typeof (i as Iou).amountCents === 'number',
+    return (
+      parsed
+        .filter(
+          (i): i is Iou =>
+            !!i &&
+            typeof i === 'object' &&
+            typeof (i as Iou).id === 'string' &&
+            typeof (i as Iou).name === 'string' &&
+            typeof (i as Iou).amountCents === 'number',
+        )
+        // IOUs saved by an older app version predate batchId; give each its own so
+        // grouping still works. They're past-dated, so they never schedule anything.
+        .map((i) => ({
+          ...i,
+          batchId: typeof i.batchId === 'string' ? i.batchId : `legacy_${i.id}`,
+        }))
     );
   } catch {
     return [];
@@ -54,7 +69,13 @@ async function write(ious: Iou[]): Promise<void> {
 /** Record new IOUs (newest first). No-ops on an empty list. */
 export async function addIous(items: NewIou[]): Promise<void> {
   if (items.length === 0) return;
-  const stamped: Iou[] = items.map((it) => ({ ...it, id: newId(), createdAt: Date.now() }));
+  const batchId = newBatchId();
+  const stamped: Iou[] = items.map((it) => ({
+    ...it,
+    id: newId(),
+    createdAt: Date.now(),
+    batchId,
+  }));
   const current = await loadIous();
   await write([...stamped, ...current]);
 }

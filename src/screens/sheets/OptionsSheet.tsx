@@ -6,6 +6,8 @@ import { Keypad } from '../../components/Keypad';
 import { NumberInput } from '../../components/NumberInput';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { Toggle } from '../../components/Toggle';
+import { useNotificationSettings } from '../../reminders/NotificationSettingsContext';
+import { REMINDER_DAY_OPTIONS } from '../../reminders/settings';
 import { useCalculator } from '../../state/CalculatorContext';
 import { useTheme, useThemeMode } from '../../theme';
 import { SUPPORTED_CURRENCIES } from '../../utils/currency';
@@ -25,6 +27,12 @@ export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: 
   const { state, dispatch, currency, format } = useCalculator();
   const { spacing, typography, colors } = useTheme();
   const { isDark, setDark } = useThemeMode();
+  const {
+    enabled: remindersOn,
+    firstDay: reminderDay,
+    setEnabled: setRemindersOn,
+    setFirstDay: setReminderDay,
+  } = useNotificationSettings();
 
   const evenMode = state.splitMode === 'even';
   const itemsMode = state.splitMode === 'items';
@@ -183,6 +191,49 @@ export function OptionsSheet({ visible, onClose }: { visible: boolean; onClose: 
             </View>
             <Toggle value={isDark} onValueChange={setDark} accessibilityLabel="Dark mode" />
           </View>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <View style={{ flex: 1, paddingRight: spacing.md }}>
+              <Text style={[typography.subhead, { color: colors.textPrimary, fontWeight: '600' }]}>
+                Payback reminders
+              </Text>
+              <Text style={[typography.footnote, { color: colors.textTertiary }]}>
+                A gentle nudge a few days after you save a split, so you don&apos;t forget who owes
+                you. Stays on your phone.
+              </Text>
+            </View>
+            <Toggle
+              value={remindersOn}
+              onValueChange={setRemindersOn}
+              accessibilityLabel="Payback reminders"
+            />
+          </View>
+
+          {remindersOn ? (
+            <View style={{ gap: spacing.xs }}>
+              <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+                {REMINDER_DAY_OPTIONS.map((day) => (
+                  <Chip
+                    key={day}
+                    label={`${day} days`}
+                    compact
+                    selected={reminderDay === day}
+                    onPress={() => setReminderDay(day)}
+                  />
+                ))}
+              </View>
+              <Text style={[typography.footnote, { color: colors.textTertiary }]}>
+                First nudge after {reminderDay} days, with a follow-up 4 days later. Both land at
+                6pm.
+              </Text>
+            </View>
+          ) : null}
         </View>
       </View>
     </BottomSheet>

@@ -4,6 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
 import { nextId, useCalculator } from '../../state/CalculatorContext';
+import { syncRemindersAfterSave } from '../../reminders/notifications';
 import { getHistoryStore } from '../../storage/history';
 import { addIous } from '../../storage/ledger';
 import { useTheme } from '../../theme';
@@ -50,6 +51,10 @@ export function SaveSheet({ visible, onClose }: { visible: boolean; onClose: () 
           placeName: placeName || null,
         })),
     );
+    // Schedule (or refresh) the payback reminders for the people who now owe you.
+    // Fire-and-forget so the "Saved ✓" confirmation isn't held up by the OS
+    // permission prompt on the very first save.
+    syncRemindersAfterSave().catch(() => {});
     setSaved(true);
     setTimeout(onClose, 650);
   };

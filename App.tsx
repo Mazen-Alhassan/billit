@@ -11,6 +11,7 @@ import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { NotificationSettingsProvider } from './src/reminders/NotificationSettingsContext';
 import { CalculatorProvider } from './src/state/CalculatorContext';
 import { demoSnapshot, seedDemoHistory } from './src/state/demo';
 import { NavProvider, useNav, type Route } from './src/state/NavContext';
@@ -117,23 +118,25 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <ErrorBoundary>
-          {showOnboarding ? (
-            <OnboardingScreen onDone={() => setShowOnboarding(false)} />
-          ) : params.designPage ? (
-            <DesignPages page={params.designPage} scroll={params.scroll} />
-          ) : (
-            <CalculatorProvider
-              key={`${params.demo}-${params.mode}-${params.currency ?? ''}`}
-              initialSnapshot={initialSnapshotFor(params)}
-            >
-              <NavProvider initialRoute={params.route}>
-                <Router initialSheet={params.sheet} initialKeypadOpen={params.demo} />
-              </NavProvider>
-            </CalculatorProvider>
-          )}
-        </ErrorBoundary>
-        <StatusBar style="auto" />
+        <NotificationSettingsProvider>
+          <ErrorBoundary>
+            {showOnboarding ? (
+              <OnboardingScreen onDone={() => setShowOnboarding(false)} />
+            ) : params.designPage ? (
+              <DesignPages page={params.designPage} scroll={params.scroll} />
+            ) : (
+              <CalculatorProvider
+                key={`${params.demo}-${params.mode}-${params.currency ?? ''}`}
+                initialSnapshot={initialSnapshotFor(params)}
+              >
+                <NavProvider initialRoute={params.route}>
+                  <Router initialSheet={params.sheet} initialKeypadOpen={params.demo} />
+                </NavProvider>
+              </CalculatorProvider>
+            )}
+          </ErrorBoundary>
+          <StatusBar style="auto" />
+        </NotificationSettingsProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

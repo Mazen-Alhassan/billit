@@ -6,6 +6,7 @@ import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native
 import Animated, { LinearTransition, ReduceMotion, SlideOutRight } from 'react-native-reanimated';
 import { captureRef } from 'react-native-view-shot';
 
+import { syncReminders } from '../reminders/notifications';
 import { groupDebts, settlePerson, type DebtGroup, type Iou } from '../storage/ledger';
 import { useTheme } from '../theme';
 import { formatMinorUnits } from '../utils/currency';
@@ -104,7 +105,11 @@ export function OutstandingDebts({ ious, onChanged }: OutstandingDebtsProps) {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setSelected(null);
     settlePerson(g.name, g.currencyCode)
-      .then(() => onChanged())
+      .then(() => {
+        onChanged();
+        // They're paid up — drop any pending reminders that still name them.
+        syncReminders().catch(() => {});
+      })
       .catch(() => {});
   };
 

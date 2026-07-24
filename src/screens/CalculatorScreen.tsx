@@ -56,13 +56,10 @@ const SETTLE_BAR_CLEARANCE = 92;
 // even harder, lower it to make it easier.
 const RESET_THRESHOLD = 130;
 
-// 🌿 Ambient jade glow at the bottom. Higher alpha = more visible/greener.
-// GLOW_REACH stretches the radius so it fades out higher while the bright core
-// stays pinned to the bottom edge (raising GLOW_HEIGHT instead drifts the core
-// up). Light mode runs stronger + reaches higher so it doesn't wash out.
-const GLOW_ALPHA = { light: 0.26, dark: 0.16 } as const;
-const GLOW_HEIGHT = { light: '72%', dark: '70%' } as const;
-const GLOW_REACH = { light: 1.45, dark: 1 } as const;
+// 🌿 Ambient jade glow at the bottom. Higher alpha = more visible; keep it low
+// for the "calm money" feel. GLOW_HEIGHT is the fraction of the screen it covers.
+const GLOW_ALPHA = { light: 0.1, dark: 0.16 } as const;
+const GLOW_HEIGHT = '70%';
 
 export type CalculatorSheet = 'customtip' | 'options' | 'person' | 'save' | 'share' | null;
 
@@ -80,7 +77,7 @@ export function CalculatorScreen({
 
   const [sheet, setSheet] = useState<CalculatorSheet>(initialSheet);
   const [personId, setPersonId] = useState<string | null>(null);
-  // Keypad stays hidden until the Bill field is tapped (demo links open it for screenshots)
+  // Keypad stays hidden until the Bill field is tapped (demo links open it for screenshots)r
   const [keypadOpen, setKeypadOpen] = useState(initialKeypadOpen);
   // Easter egg: tapping the hero total makes the digits hop
   const [heroBump, setHeroBump] = useState(0);
@@ -183,12 +180,7 @@ export function CalculatorScreen({
       ]}
     >
       {/* Living jade glow — breathes and drifts behind all content */}
-      <LivingGlow
-        color={colors.accent}
-        alpha={GLOW_ALPHA[scheme]}
-        height={GLOW_HEIGHT[scheme]}
-        reach={GLOW_REACH[scheme]}
-      />
+      <LivingGlow color={colors.accent} alpha={GLOW_ALPHA[scheme]} height={GLOW_HEIGHT} />
 
       {/* Header — pinned at the top; everything else sits below it */}
       <View style={[styles.headerWrap, { paddingHorizontal: spacing.xl }]}>
@@ -202,6 +194,9 @@ export function CalculatorScreen({
             </Pressable>
             <Pressable onPress={() => setSheet('save')} accessibilityLabel="Save" hitSlop={8}>
               <Ionicons name="bookmark-outline" size={22} color={colors.textTertiary} />
+            </Pressable>
+            <Pressable onPress={() => navigate('groups')} accessibilityLabel="Groups" hitSlop={8}>
+              <Ionicons name="people-outline" size={23} color={colors.textTertiary} />
             </Pressable>
             <Pressable onPress={() => navigate('history')} accessibilityLabel="History" hitSlop={8}>
               <Ionicons name="time-outline" size={24} color={colors.textTertiary} />

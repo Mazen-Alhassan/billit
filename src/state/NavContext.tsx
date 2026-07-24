@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 
-export type Route = 'calc' | 'uneven' | 'history';
+export type Route = 'calc' | 'uneven' | 'history' | 'groups';
 
 interface NavContextValue {
   route: Route;

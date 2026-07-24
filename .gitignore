@@ -42,3 +42,8 @@ yarn-error.*
 
 # generated App Store screenshots (recreate via scripts/appstore-screenshots.mjs)
 /design/appstore/
+
+# agent skills tooling (installed via `skills add`)
+/.agents/
+/.claude/skills/
+/skills-lock.json

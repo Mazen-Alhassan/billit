@@ -11,11 +11,13 @@ import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { GroupsProvider } from './src/groups/GroupsContext';
 import { NotificationSettingsProvider } from './src/reminders/NotificationSettingsContext';
 import { CalculatorProvider } from './src/state/CalculatorContext';
 import { demoSnapshot, seedDemoHistory } from './src/state/demo';
 import { NavProvider, useNav, type Route } from './src/state/NavContext';
 import { CalculatorScreen, type CalculatorSheet } from './src/screens/CalculatorScreen';
+import { GroupsScreen } from './src/screens/GroupsScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { MockupScreen } from './src/screens/MockupScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
@@ -119,23 +121,25 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <NotificationSettingsProvider>
-          <ErrorBoundary>
-            {showOnboarding ? (
-              <OnboardingScreen onDone={() => setShowOnboarding(false)} />
-            ) : params.designPage ? (
-              <DesignPages page={params.designPage} scroll={params.scroll} />
-            ) : (
-              <CalculatorProvider
-                key={`${params.demo}-${params.mode}-${params.currency ?? ''}`}
-                initialSnapshot={initialSnapshotFor(params)}
-              >
-                <NavProvider initialRoute={params.route}>
-                  <Router initialSheet={params.sheet} initialKeypadOpen={params.demo} />
-                </NavProvider>
-              </CalculatorProvider>
-            )}
-          </ErrorBoundary>
-          <StatusBar style="auto" />
+          <GroupsProvider>
+            <ErrorBoundary>
+              {showOnboarding ? (
+                <OnboardingScreen onDone={() => setShowOnboarding(false)} />
+              ) : params.designPage ? (
+                <DesignPages page={params.designPage} scroll={params.scroll} />
+              ) : (
+                <CalculatorProvider
+                  key={`${params.demo}-${params.mode}-${params.currency ?? ''}`}
+                  initialSnapshot={initialSnapshotFor(params)}
+                >
+                  <NavProvider initialRoute={params.route}>
+                    <Router initialSheet={params.sheet} initialKeypadOpen={params.demo} />
+                  </NavProvider>
+                </CalculatorProvider>
+              )}
+            </ErrorBoundary>
+            <StatusBar style="auto" />
+          </GroupsProvider>
         </NotificationSettingsProvider>
       </ThemeProvider>
     </SafeAreaProvider>
@@ -156,6 +160,8 @@ function Router({
       <UnevenSplitScreen />
     ) : route === 'history' ? (
       <HistoryScreen />
+    ) : route === 'groups' ? (
+      <GroupsScreen />
     ) : (
       <CalculatorScreen initialSheet={initialSheet} initialKeypadOpen={initialKeypadOpen} />
     );

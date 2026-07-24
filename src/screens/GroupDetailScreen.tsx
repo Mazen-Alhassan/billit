@@ -9,6 +9,7 @@ import { Card } from '../components/Card';
 import { MAX_CONTENT_WIDTH } from '../constants';
 import { memberBalances, type Group } from '../groups/balances';
 import { useGroups } from '../groups/GroupsContext';
+import { simplifyDebts } from '../groups/settle';
 import { useTheme } from '../theme';
 import { formatMinorUnits } from '../utils/currency';
 import { GroupExpenseSheet } from './sheets/GroupExpenseSheet';
@@ -34,6 +35,7 @@ export function GroupDetailScreen({ group, onBack, onDeleted }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const balances = memberBalances(group);
+  const payments = simplifyDebts(balances);
   const nameOf = (id: string) => {
     const m = group.members.find((mm) => mm.id === id);
     return m ? (m.isMe ? 'You' : m.name) : '—';
@@ -114,6 +116,39 @@ export function GroupDetailScreen({ group, onBack, onDeleted }: Props) {
             ✓ balances always net to zero
           </Text>
         </Card>
+
+        {/* Settle up — the fewest transfers that clear everyone */}
+        {payments.length > 0 ? (
+          <Card style={{ gap: spacing.md }}>
+            <View style={styles.settleHead}>
+              <Text style={[typography.headline, { color: colors.textPrimary }]}>Settle up</Text>
+              <Text style={[typography.footnote, { color: colors.accent, fontWeight: '700' }]}>
+                {payments.length} {payments.length === 1 ? 'payment' : 'payments'}
+              </Text>
+            </View>
+            <Text style={[typography.footnote, { color: colors.textTertiary }]}>
+              {payments.length === 1
+                ? 'One transfer and everyone is square.'
+                : `Just ${payments.length} transfers and everyone is square.`}
+            </Text>
+            {payments.map((p, i) => (
+              <View key={`${p.fromMemberId}-${p.toMemberId}-${i}`} style={styles.payRow}>
+                <View style={[styles.payLeft, { gap: spacing.sm }]}>
+                  <Avatar name={nameOf(p.fromMemberId)} size="sm" />
+                  <Text
+                    style={[typography.body, { color: colors.textPrimary, flex: 1 }]}
+                    numberOfLines={1}
+                  >
+                    {nameOf(p.fromMemberId)} pays {nameOf(p.toMemberId)}
+                  </Text>
+                </View>
+                <Text style={[typography.moneySmall, { color: colors.accent }]}>
+                  {formatMinorUnits(p.amountCents, group.currencyCode)}
+                </Text>
+              </View>
+            ))}
+          </Card>
+        ) : null}
 
         {/* Expenses */}
         <View style={{ gap: spacing.sm }}>
@@ -196,6 +231,9 @@ const styles = StyleSheet.create({
   iconBtn: { width: 32, alignItems: 'center' },
   balanceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   balanceLeft: { flexDirection: 'row', alignItems: 'center' },
+  settleHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  payRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  payLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 12 },
   expenseRow: { flexDirection: 'row', alignItems: 'center' },
   expenseText: { flex: 1, gap: 1 },
 });

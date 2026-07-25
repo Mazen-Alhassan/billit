@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { MAX_CONTENT_WIDTH } from '../constants';
 import { memberBalances, type Group } from '../groups/balances';
 import { useGroups } from '../groups/GroupsContext';
 import { simplifyDebts, type Payment } from '../groups/settle';
+import { shareMessage } from '../groups/share';
 import { useTheme } from '../theme';
 import { formatMinorUnits } from '../utils/currency';
 import { GroupExpenseSheet } from './sheets/GroupExpenseSheet';
@@ -279,6 +280,16 @@ export function GroupDetailScreen({ group, onBack, onDeleted }: Props) {
             ))}
           </View>
         ) : null}
+
+        <Button
+          title="Share group"
+          variant="secondary"
+          size="md"
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            Share.share({ message: shareMessage(group) }).catch(() => {});
+          }}
+        />
 
         <Button
           title={confirmDelete ? 'Tap again to delete this group' : 'Delete group'}

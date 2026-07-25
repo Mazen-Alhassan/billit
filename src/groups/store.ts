@@ -103,6 +103,12 @@ export async function deleteGroup(groupId: string): Promise<Group[]> {
   return persist(current.filter((g) => g.id !== groupId));
 }
 
+/** Add a group that was decoded from a shared code (already has fresh ids). */
+export async function importGroup(group: Group): Promise<Group[]> {
+  const current = await loadGroups();
+  return persist([group, ...current]);
+}
+
 export interface ExpenseInput {
   payerId: string;
   label: string;

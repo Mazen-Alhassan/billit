@@ -10,6 +10,7 @@ import {
   createGroup as createGroupStore,
   deleteExpense as deleteExpenseStore,
   deleteGroup as deleteGroupStore,
+  importGroup as importGroupStore,
   loadGroups,
   recordSettlement as recordSettlementStore,
   updateExpense as updateExpenseStore,
@@ -19,6 +20,7 @@ import {
   type GroupExpense,
   type Member,
 } from './store';
+import { decodeGroup } from './share';
 
 interface CreateGroupInput {
   name: string;
@@ -60,6 +62,8 @@ interface GroupsValue {
     groupId: string,
     input: { fromId: string; toId: string; amountCents: number },
   ) => Promise<void>;
+  /** Import a group from a shared code. Returns its name on success, else null. */
+  importGroup: (code: string) => Promise<string | null>;
 }
 
 const GroupsContext = createContext<GroupsValue | null>(null);
@@ -102,6 +106,12 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+  const importGroup = useCallback(async (code: string) => {
+    const decoded = decodeGroup(code);
+    if (!decoded) return null;
+    setGroups(await importGroupStore(decoded));
+    return decoded.name;
+  }, []);
 
   return (
     <GroupsContext.Provider
@@ -115,6 +125,7 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
         updateExpense,
         deleteExpense,
         recordSettlement,
+        importGroup,
       }}
     >
       {children}

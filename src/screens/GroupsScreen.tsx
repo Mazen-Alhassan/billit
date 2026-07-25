@@ -23,6 +23,7 @@ import { useTheme } from '../theme';
 import { formatMinorUnits } from '../utils/currency';
 import { GroupDetailScreen } from './GroupDetailScreen';
 import { GroupSheet } from './sheets/GroupSheet';
+import { ImportGroupSheet } from './sheets/ImportGroupSheet';
 
 const GLOW_ALPHA = { light: 0.24, dark: 0.15 } as const;
 const GLOW_HEIGHT = { light: '68%', dark: '66%' } as const;
@@ -45,6 +46,7 @@ export function GroupsScreen() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const selected = groups.find((g) => g.id === selectedId) ?? null;
   if (selected) {
@@ -121,17 +123,30 @@ export function GroupsScreen() {
             <Ionicons name="chevron-back" size={24} color={colors.accent} />
           </Pressable>
           <Text style={[typography.heading, { color: colors.textPrimary }]}>Groups</Text>
-          <Pressable
-            onPress={() => {
-              tap();
-              setCreateOpen(true);
-            }}
-            hitSlop={8}
-            accessibilityLabel="New group"
-            style={styles.iconBtn}
-          >
-            <Ionicons name="add" size={26} color={colors.accent} />
-          </Pressable>
+          <View style={styles.rightIcons}>
+            <Pressable
+              onPress={() => {
+                tap();
+                setImportOpen(true);
+              }}
+              hitSlop={8}
+              accessibilityLabel="Import a group"
+              style={styles.iconBtn}
+            >
+              <Ionicons name="download-outline" size={22} color={colors.textTertiary} />
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                tap();
+                setCreateOpen(true);
+              }}
+              hitSlop={8}
+              accessibilityLabel="New group"
+              style={styles.iconBtn}
+            >
+              <Ionicons name="add" size={26} color={colors.accent} />
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -263,6 +278,7 @@ export function GroupsScreen() {
       </ScrollView>
 
       <GroupSheet visible={createOpen} onClose={() => setCreateOpen(false)} />
+      <ImportGroupSheet visible={importOpen} onClose={() => setImportOpen(false)} />
     </Animated.View>
   );
 }
@@ -272,6 +288,7 @@ const styles = StyleSheet.create({
   content: { paddingTop: 8 },
   headerWrap: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', paddingBottom: 8 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rightIcons: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   iconBtn: { width: 32, alignItems: 'center' },
   hero: { alignItems: 'center', gap: 4, paddingVertical: 12 },
   card: { borderCurve: 'continuous' },

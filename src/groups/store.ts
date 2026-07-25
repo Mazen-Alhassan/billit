@@ -108,6 +108,23 @@ export async function addExpense(
   return mutateGroup(groupId, (g) => ({ ...g, expenses: [expense, ...g.expenses] }));
 }
 
+/** Record a payment from one member to another (settles part of the ledger). */
+export async function recordSettlement(
+  groupId: string,
+  input: { fromId: string; toId: string; amountCents: number },
+): Promise<Group[]> {
+  const settlement: GroupExpense = {
+    id: newId('s'),
+    kind: 'settlement',
+    payerId: input.fromId,
+    label: 'Settlement',
+    amountCents: input.amountCents,
+    splits: [{ memberId: input.toId, shareCents: input.amountCents }],
+    createdAt: Date.now(),
+  };
+  return mutateGroup(groupId, (g) => ({ ...g, expenses: [settlement, ...g.expenses] }));
+}
+
 export async function updateExpense(
   groupId: string,
   expenseId: string,

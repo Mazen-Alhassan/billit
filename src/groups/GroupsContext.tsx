@@ -11,6 +11,7 @@ import {
   deleteExpense as deleteExpenseStore,
   deleteGroup as deleteGroupStore,
   loadGroups,
+  recordSettlement as recordSettlementStore,
   updateExpense as updateExpenseStore,
   updateGroupMeta as updateGroupMetaStore,
   type ExpenseSplit,
@@ -47,6 +48,10 @@ interface GroupsValue {
   addExpense: (groupId: string, input: ExpenseInput) => Promise<void>;
   updateExpense: (groupId: string, expenseId: string, patch: ExpensePatch) => Promise<void>;
   deleteExpense: (groupId: string, expenseId: string) => Promise<void>;
+  recordSettlement: (
+    groupId: string,
+    input: { fromId: string; toId: string; amountCents: number },
+  ) => Promise<void>;
 }
 
 const GroupsContext = createContext<GroupsValue | null>(null);
@@ -83,6 +88,12 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
   const deleteExpense = useCallback(async (groupId: string, expenseId: string) => {
     setGroups(await deleteExpenseStore(groupId, expenseId));
   }, []);
+  const recordSettlement = useCallback(
+    async (groupId: string, input: { fromId: string; toId: string; amountCents: number }) => {
+      setGroups(await recordSettlementStore(groupId, input));
+    },
+    [],
+  );
 
   return (
     <GroupsContext.Provider
@@ -95,6 +106,7 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
         addExpense,
         updateExpense,
         deleteExpense,
+        recordSettlement,
       }}
     >
       {children}

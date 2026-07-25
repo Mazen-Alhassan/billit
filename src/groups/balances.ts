@@ -31,6 +31,13 @@ export interface GroupExpense {
   amountCents: Cents;
   splits: ExpenseSplit[];
   createdAt: number;
+  /**
+   * 'settlement' is a payment between two members (a debtor paying a creditor),
+   * modeled as an expense the payer covers entirely for the recipient — so it
+   * nets balances correctly through the same math. Undefined means a normal
+   * expense.
+   */
+  kind?: 'expense' | 'settlement';
 }
 
 export interface Group {

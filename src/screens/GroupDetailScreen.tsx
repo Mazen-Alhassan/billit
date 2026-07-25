@@ -1,6 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, ReduceMotion, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '../components/Avatar';
@@ -9,11 +11,12 @@ import { Card } from '../components/Card';
 import { MAX_CONTENT_WIDTH } from '../constants';
 import { memberBalances, type Group } from '../groups/balances';
 import { useGroups } from '../groups/GroupsContext';
-import { simplifyDebts } from '../groups/settle';
+import { simplifyDebts, type Payment } from '../groups/settle';
 import { useTheme } from '../theme';
 import { formatMinorUnits } from '../utils/currency';
 import { GroupExpenseSheet } from './sheets/GroupExpenseSheet';
 import { GroupSheet } from './sheets/GroupSheet';
+import { SettlePaymentSheet } from './sheets/SettlePaymentSheet';
 
 interface Props {
   group: Group;
@@ -23,24 +26,33 @@ interface Props {
 }
 
 export function GroupDetailScreen({ group, onBack, onDeleted }: Props) {
-  const { deleteGroup } = useGroups();
-  const { colors, spacing, typography } = useTheme();
+  const { deleteGroup, deleteExpense } = useGroups();
+  const { colors, spacing, radii, typography } = useTheme();
   const insets = useSafeAreaInsets();
 
   const [expenseSheet, setExpenseSheet] = useState<{ open: boolean; expenseId: string | null }>({
     open: false,
     expenseId: null,
   });
+  const [settlePayment, setSettlePayment] = useState<Payment | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const balances = memberBalances(group);
   const payments = simplifyDebts(balances);
+  const realExpenses = group.expenses.filter((e) => e.kind !== 'settlement');
+  const settlements = group.expenses.filter((e) => e.kind === 'settlement');
   const nameOf = (id: string) => {
     const m = group.members.find((mm) => mm.id === id);
     return m ? (m.isMe ? 'You' : m.name) : '—';
   };
   const editing = group.expenses.find((e) => e.id === expenseSheet.expenseId) ?? null;
+  const allSettled = payments.length === 0 && realExpenses.length > 0;
+
+  const openSettle = (p: Payment) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setSettlePayment(p);
+  };
 
   return (
     <View
@@ -112,57 +124,88 @@ export function GroupDetailScreen({ group, onBack, onDeleted }: Props) {
               </View>
             );
           })}
-          <Text style={[typography.footnote, { color: colors.textTertiary }]}>
-            ✓ balances always net to zero
-          </Text>
         </Card>
 
-        {/* Settle up — the fewest transfers that clear everyone */}
+        {/* Settle up — the fewest transfers that clear everyone (tap to action) */}
         {payments.length > 0 ? (
-          <Card style={{ gap: spacing.md }}>
-            <View style={styles.settleHead}>
-              <Text style={[typography.headline, { color: colors.textPrimary }]}>Settle up</Text>
-              <Text style={[typography.footnote, { color: colors.accent, fontWeight: '700' }]}>
-                {payments.length} {payments.length === 1 ? 'payment' : 'payments'}
-              </Text>
-            </View>
-            <Text style={[typography.footnote, { color: colors.textTertiary }]}>
-              {payments.length === 1
-                ? 'One transfer and everyone is square.'
-                : `Just ${payments.length} transfers and everyone is square.`}
-            </Text>
-            {payments.map((p, i) => (
-              <View key={`${p.fromMemberId}-${p.toMemberId}-${i}`} style={styles.payRow}>
-                <View style={[styles.payLeft, { gap: spacing.sm }]}>
-                  <Avatar name={nameOf(p.fromMemberId)} size="sm" />
-                  <Text
-                    style={[typography.body, { color: colors.textPrimary, flex: 1 }]}
-                    numberOfLines={1}
-                  >
-                    {nameOf(p.fromMemberId)} pays {nameOf(p.toMemberId)}
-                  </Text>
-                </View>
-                <Text style={[typography.moneySmall, { color: colors.accent }]}>
-                  {formatMinorUnits(p.amountCents, group.currencyCode)}
+          <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)}>
+            <Card style={{ gap: spacing.md }}>
+              <View style={styles.settleHead}>
+                <Text style={[typography.headline, { color: colors.textPrimary }]}>Settle up</Text>
+                <Text style={[typography.footnote, { color: colors.accent, fontWeight: '700' }]}>
+                  {payments.length} {payments.length === 1 ? 'payment' : 'payments'}
                 </Text>
               </View>
-            ))}
-          </Card>
+              <Text style={[typography.footnote, { color: colors.textTertiary }]}>
+                {payments.length === 1
+                  ? 'One transfer and everyone is square. Tap to settle.'
+                  : `Just ${payments.length} transfers and everyone is square. Tap to settle.`}
+              </Text>
+              {payments.map((p, i) => (
+                <Pressable
+                  key={`${p.fromMemberId}-${p.toMemberId}-${i}`}
+                  onPress={() => openSettle(p)}
+                  style={({ pressed }) => [
+                    styles.payRow,
+                    {
+                      backgroundColor: pressed ? colors.surfaceAlt : 'transparent',
+                      borderRadius: radii.md,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${nameOf(p.fromMemberId)} pays ${nameOf(p.toMemberId)} ${formatMinorUnits(p.amountCents, group.currencyCode)}`}
+                >
+                  <View style={[styles.payLeft, { gap: spacing.sm }]}>
+                    <Avatar name={nameOf(p.fromMemberId)} size="sm" />
+                    <Text
+                      style={[typography.body, { color: colors.textPrimary, flex: 1 }]}
+                      numberOfLines={1}
+                    >
+                      {nameOf(p.fromMemberId)} pays {nameOf(p.toMemberId)}
+                    </Text>
+                  </View>
+                  <Text style={[typography.moneySmall, { color: colors.accent }]}>
+                    {formatMinorUnits(p.amountCents, group.currencyCode)}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+                </Pressable>
+              ))}
+            </Card>
+          </Animated.View>
+        ) : allSettled ? (
+          <Animated.View entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)}>
+            <Card style={styles.settledCard}>
+              <Animated.View
+                entering={ZoomIn.springify().damping(12).reduceMotion(ReduceMotion.System)}
+                style={[styles.settledCheck, { backgroundColor: colors.accentSoft }]}
+              >
+                <Ionicons name="checkmark" size={30} color={colors.accent} />
+              </Animated.View>
+              <Text style={[typography.headline, { color: colors.textPrimary }]}>
+                All settled up
+              </Text>
+              <Text
+                style={[typography.footnote, styles.settledBody, { color: colors.textTertiary }]}
+              >
+                Everyone in {group.name} is square. Nice and tidy.
+              </Text>
+            </Card>
+          </Animated.View>
         ) : null}
 
         {/* Expenses */}
         <View style={{ gap: spacing.sm }}>
           <Text style={[typography.label, { color: colors.textTertiary }]}>
-            Expenses · {group.expenses.length}
+            Expenses · {realExpenses.length}
           </Text>
-          {group.expenses.length === 0 ? (
+          {realExpenses.length === 0 ? (
             <Card variant="sunken">
               <Text style={[typography.subhead, { color: colors.textSecondary }]}>
                 No expenses yet. Add the first thing someone paid for and balances build from there.
               </Text>
             </Card>
           ) : (
-            group.expenses.map((e) => (
+            realExpenses.map((e) => (
               <Pressable
                 key={e.id}
                 onPress={() => setExpenseSheet({ open: true, expenseId: e.id })}
@@ -197,6 +240,43 @@ export function GroupDetailScreen({ group, onBack, onDeleted }: Props) {
           />
         </View>
 
+        {/* Settlement history — payments already made, with undo */}
+        {settlements.length > 0 ? (
+          <View style={{ gap: spacing.sm }}>
+            <Text style={[typography.label, { color: colors.textTertiary }]}>Settlements</Text>
+            {settlements.map((s) => (
+              <View
+                key={s.id}
+                style={[
+                  styles.settleHistoryRow,
+                  { backgroundColor: colors.surfaceAlt, borderRadius: radii.md, gap: spacing.sm },
+                ]}
+              >
+                <Ionicons name="checkmark-circle" size={18} color={colors.accent} />
+                <Text
+                  style={[typography.footnote, { color: colors.textSecondary, flex: 1 }]}
+                  numberOfLines={1}
+                >
+                  {nameOf(s.payerId)} paid {nameOf(s.splits[0]?.memberId ?? '')}{' '}
+                  {formatMinorUnits(s.amountCents, group.currencyCode)}
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                    deleteExpense(group.id, s.id).catch(() => {});
+                  }}
+                  hitSlop={8}
+                  accessibilityLabel="Undo settlement"
+                >
+                  <Text style={[typography.footnote, { color: colors.accent, fontWeight: '600' }]}>
+                    Undo
+                  </Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
         <Button
           title={confirmDelete ? 'Tap again to delete this group' : 'Delete group'}
           variant="ghost"
@@ -219,6 +299,12 @@ export function GroupDetailScreen({ group, onBack, onDeleted }: Props) {
         expense={editing}
         onClose={() => setExpenseSheet({ open: false, expenseId: null })}
       />
+      <SettlePaymentSheet
+        visible={settlePayment !== null}
+        group={group}
+        payment={settlePayment}
+        onClose={() => setSettlePayment(null)}
+      />
       <GroupSheet visible={editOpen} group={group} onClose={() => setEditOpen(false)} />
     </View>
   );
@@ -232,8 +318,34 @@ const styles = StyleSheet.create({
   balanceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   balanceLeft: { flexDirection: 'row', alignItems: 'center' },
   settleHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  payRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  payLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 12 },
+  payRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+    marginHorizontal: -4,
+  },
+  payLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 8 },
+  settledCard: { alignItems: 'center', gap: 8, paddingVertical: 24 },
+  settledCheck: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderCurve: 'continuous',
+    marginBottom: 2,
+  },
+  settledBody: { textAlign: 'center', lineHeight: 18, paddingHorizontal: 16 },
   expenseRow: { flexDirection: 'row', alignItems: 'center' },
   expenseText: { flex: 1, gap: 1 },
+  settleHistoryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderCurve: 'continuous',
+  },
 });

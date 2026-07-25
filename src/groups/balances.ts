@@ -28,9 +28,14 @@ export interface GroupExpense {
   /** Member who paid for this expense */
   payerId: string;
   label: string;
+  /** Always in the group's BASE currency (foreign amounts are converted first). */
   amountCents: Cents;
   splits: ExpenseSplit[];
   createdAt: number;
+  /** Original amount as entered, when a foreign currency was used (display only). */
+  originalAmountCents?: Cents;
+  /** Currency the expense was entered in, if not the group base (display only). */
+  originalCurrencyCode?: string;
   /**
    * 'settlement' is a payment between two members (a debtor paying a creditor),
    * modeled as an expense the payer covers entirely for the recipient — so it
@@ -43,12 +48,15 @@ export interface GroupExpense {
 export interface Group {
   id: string;
   name: string;
+  /** The base currency all balances are computed and settled in. */
   currencyCode: string;
   members: Member[];
   expenses: GroupExpense[];
   createdAt: number;
   /** Set when the group is archived (kept for history, hidden from the active list). */
   archivedAt?: number | null;
+  /** Remembered exchange rates: foreign code -> base major units per foreign unit. */
+  rates?: Record<string, number>;
 }
 
 /**

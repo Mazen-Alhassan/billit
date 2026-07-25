@@ -30,14 +30,22 @@ interface ExpenseInput {
   label: string;
   amountCents: number;
   splits: ExpenseSplit[];
+  originalAmountCents?: number;
+  originalCurrencyCode?: string;
 }
 type GroupMetaPatch = {
   name?: string;
   currencyCode?: string;
   members?: Member[];
   archivedAt?: number | null;
+  rates?: Record<string, number>;
 };
-type ExpensePatch = Partial<Pick<GroupExpense, 'payerId' | 'label' | 'amountCents' | 'splits'>>;
+type ExpensePatch = Partial<
+  Pick<
+    GroupExpense,
+    'payerId' | 'label' | 'amountCents' | 'splits' | 'originalAmountCents' | 'originalCurrencyCode'
+  >
+>;
 
 interface GroupsValue {
   groups: Group[];

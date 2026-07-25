@@ -222,8 +222,11 @@ export function GroupDetailScreen({ group, onBack, onDeleted }: Props) {
                       style={[typography.footnote, { color: colors.textTertiary }]}
                       numberOfLines={1}
                     >
-                      {nameOf(e.payerId)} paid · split {e.splits.length}{' '}
-                      {e.splits.length === 1 ? 'way' : 'ways'}
+                      {nameOf(e.payerId)} paid
+                      {e.originalCurrencyCode && e.originalAmountCents != null
+                        ? ` ${formatMinorUnits(e.originalAmountCents, e.originalCurrencyCode)}`
+                        : ''}{' '}
+                      · split {e.splits.length} {e.splits.length === 1 ? 'way' : 'ways'}
                     </Text>
                   </View>
                   <Text style={[typography.moneySmall, { color: colors.textPrimary }]}>

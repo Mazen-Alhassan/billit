@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BottomSheet } from '../../components/BottomSheet';
 import { Button } from '../../components/Button';
@@ -14,19 +14,24 @@ import {
   type Group,
   type GroupExpense,
 } from '../../groups/balances';
+import { convertToBase, parseRate } from '../../groups/fx';
 import { useGroups } from '../../groups/GroupsContext';
 import { useTheme } from '../../theme';
 import {
+  SUPPORTED_CURRENCIES,
   currencyInfo,
   formatMinorUnits,
   minorUnitsToText,
   parseMinorUnits,
 } from '../../utils/currency';
+import { distributeProportionally } from '../../utils/unevenSplit';
 
 type SplitMode = 'equal' | 'custom';
-type Focus = 'amount' | `m:${string}`;
+type Focus = 'amount' | 'rate' | `m:${string}`;
 
-/** Append a keypad key to a canonical money text (mirrors CustomTipSheet). */
+const RATE_DISPLAY = { symbol: '', symbolBefore: true, decimalSeparator: '.' };
+
+/** Append a keypad key to a canonical decimal text (mirrors CustomTipSheet). */
 function editText(current: string, key: KeypadKey, maxWhole: number, maxDecimals: number): string {
   if (key === 'del') return current.slice(0, -1);
   if (key === '.') {
@@ -47,9 +52,11 @@ interface Props {
 }
 
 export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
-  const { addExpense, updateExpense } = useGroups();
+  const { addExpense, updateExpense, updateGroupMeta } = useGroups();
   const { colors, radii, spacing, typography } = useTheme();
-  const info = currencyInfo(group.currencyCode);
+
+  const base = group.currencyCode;
+  const baseInfo = currencyInfo(base);
 
   const me = group.members.find((m) => m.isMe) ?? group.members[0];
   const [payerId, setPayerId] = useState(me?.id ?? '');
@@ -58,7 +65,13 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
   const [mode, setMode] = useState<SplitMode>('equal');
   const [included, setIncluded] = useState<Set<string>>(new Set(group.members.map((m) => m.id)));
   const [customText, setCustomText] = useState<Record<string, string>>({});
+  const [entryCode, setEntryCode] = useState(base);
+  const [rateText, setRateText] = useState('');
+  const [showFx, setShowFx] = useState(false);
   const [focus, setFocus] = useState<Focus>('amount');
+
+  const entryInfo = currencyInfo(entryCode);
+  const isForeign = entryCode !== base;
 
   // Re-seed local state from the expense (or defaults) when the sheet opens.
   const [wasVisible, setWasVisible] = useState(visible);
@@ -66,9 +79,20 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
     setWasVisible(visible);
     if (visible) {
       if (expense) {
+        const foreign = expense.originalCurrencyCode && expense.originalCurrencyCode !== base;
+        const code = foreign ? expense.originalCurrencyCode! : base;
+        const digits = currencyInfo(code).digits;
         setPayerId(expense.payerId);
         setLabel(expense.label);
-        setAmountText(minorUnitsToText(expense.amountCents, info.digits));
+        setEntryCode(code);
+        setShowFx(!!foreign);
+        setRateText(foreign ? String(group.rates?.[code] ?? '') : '');
+        setAmountText(
+          minorUnitsToText(
+            foreign ? (expense.originalAmountCents ?? 0) : expense.amountCents,
+            digits,
+          ),
+        );
         setIncluded(new Set(expense.splits.map((s) => s.memberId)));
         const equalish = expense.splits.every(
           (s, _i, arr) => Math.abs(s.shareCents - arr[0].shareCents) <= 1,
@@ -76,7 +100,10 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
         setMode(equalish ? 'equal' : 'custom');
         setCustomText(
           Object.fromEntries(
-            expense.splits.map((s) => [s.memberId, minorUnitsToText(s.shareCents, info.digits)]),
+            expense.splits.map((s) => [
+              s.memberId,
+              minorUnitsToText(s.shareCents, baseInfo.digits),
+            ]),
           ),
         );
       } else {
@@ -86,15 +113,22 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
         setMode('equal');
         setIncluded(new Set(group.members.map((m) => m.id)));
         setCustomText({});
+        setEntryCode(base);
+        setRateText('');
+        setShowFx(false);
       }
       setFocus('amount');
     }
   }
 
-  const amountCents = parseMinorUnits(amountText, info.digits) ?? 0;
+  const rate = isForeign ? (parseRate(rateText) ?? 0) : 1;
+  const amountCents = parseMinorUnits(amountText, entryInfo.digits) ?? 0; // entry currency
+  const baseAmountCents = isForeign
+    ? convertToBase(amountCents, entryInfo.digits, rate, baseInfo.digits)
+    : amountCents;
   const includedIds = group.members.map((m) => m.id).filter((id) => included.has(id));
 
-  const customCents = (id: string) => parseMinorUnits(customText[id] ?? '', info.digits) ?? 0;
+  const customCents = (id: string) => parseMinorUnits(customText[id] ?? '', entryInfo.digits) ?? 0;
   const customSum = includedIds.reduce((sum, id) => sum + customCents(id), 0);
   const remaining = amountCents - customSum;
 
@@ -102,6 +136,7 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
     amountCents > 0 &&
     payerId.length > 0 &&
     includedIds.length > 0 &&
+    (!isForeign || rate > 0) &&
     (mode === 'equal' || remaining === 0);
 
   const toggle = (id: string) => {
@@ -113,22 +148,54 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
     });
   };
 
+  const pickCurrency = (code: string) => {
+    Haptics.selectionAsync().catch(() => {});
+    setEntryCode(code);
+    if (code !== base) setRateText(group.rates?.[code] ? String(group.rates[code]) : '');
+    setFocus(code !== base && !group.rates?.[code] ? 'rate' : 'amount');
+  };
+
   const onKey = (key: KeypadKey) => {
     if (focus === 'amount') {
-      setAmountText((t) => editText(t, key, 7, info.digits));
-      return;
+      setAmountText((t) => editText(t, key, 7, entryInfo.digits));
+    } else if (focus === 'rate') {
+      setRateText((t) => editText(t, key, 6, 4));
+    } else {
+      const id = focus.slice(2);
+      setCustomText((prev) => ({
+        ...prev,
+        [id]: editText(prev[id] ?? '', key, 7, entryInfo.digits),
+      }));
     }
-    const id = focus.slice(2);
-    setCustomText((prev) => ({ ...prev, [id]: editText(prev[id] ?? '', key, 7, info.digits) }));
   };
 
   const save = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-    const splits: ExpenseSplit[] =
+    const entrySplits: ExpenseSplit[] =
       mode === 'equal'
         ? equalSplit(amountCents, includedIds)
         : includedIds.map((id) => ({ memberId: id, shareCents: customCents(id) }));
-    const payload = { payerId, label, amountCents, splits };
+
+    // Convert to the base currency, re-splitting proportionally so base shares
+    // always sum to the base total (penny-exact) regardless of rounding.
+    let baseSplits = entrySplits;
+    if (isForeign) {
+      const dist = distributeProportionally(
+        baseAmountCents,
+        entrySplits.map((s) => s.shareCents),
+      );
+      baseSplits = entrySplits.map((s, i) => ({ memberId: s.memberId, shareCents: dist[i] }));
+      if (rate > 0) await updateGroupMeta(group.id, { rates: { [entryCode]: rate } });
+    }
+
+    const payload = {
+      payerId,
+      label,
+      amountCents: baseAmountCents,
+      splits: baseSplits,
+      originalAmountCents: isForeign ? amountCents : undefined,
+      originalCurrencyCode: isForeign ? entryCode : undefined,
+    };
     if (expense) await updateExpense(group.id, expense.id, payload);
     else await addExpense(group.id, payload);
     onClose();
@@ -161,14 +228,62 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
           ]}
         />
 
-        <NumberInput
-          label="Amount"
-          value={amountText}
-          placeholder={formatMinorUnits(0, group.currencyCode)}
-          currency={info}
-          focused={focus === 'amount'}
-          onPress={() => setFocus('amount')}
-        />
+        <View style={{ gap: spacing.sm }}>
+          <NumberInput
+            label={isForeign ? `Amount · ${entryCode}` : 'Amount'}
+            value={amountText}
+            placeholder={formatMinorUnits(0, entryCode)}
+            currency={entryInfo}
+            focused={focus === 'amount'}
+            onPress={() => setFocus('amount')}
+          />
+          <View style={styles.fxToggleRow}>
+            <Pressable
+              onPress={() => setShowFx((s) => !s)}
+              hitSlop={6}
+              accessibilityLabel="Change currency"
+              style={[styles.fxToggle, { gap: 3 }]}
+            >
+              <Text style={[typography.footnote, { color: colors.accent, fontWeight: '600' }]}>
+                {isForeign ? `${entryCode} → ${base}` : `Currency · ${base}`}
+              </Text>
+            </Pressable>
+            {isForeign && baseAmountCents > 0 ? (
+              <Text style={[typography.footnote, { color: colors.textTertiary }]}>
+                = {formatMinorUnits(baseAmountCents, base)}
+              </Text>
+            ) : null}
+          </View>
+
+          {showFx ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: spacing.sm, paddingRight: spacing.lg }}
+            >
+              {SUPPORTED_CURRENCIES.map(({ code, symbol }) => (
+                <Chip
+                  key={code}
+                  label={`${symbol} ${code}`}
+                  compact
+                  selected={entryCode === code}
+                  onPress={() => pickCurrency(code)}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+
+          {isForeign ? (
+            <NumberInput
+              label={`Rate · 1 ${entryCode} = ${base}`}
+              value={rateText}
+              placeholder="0.00"
+              currency={RATE_DISPLAY}
+              focused={focus === 'rate'}
+              onPress={() => setFocus('rate')}
+            />
+          ) : null}
+        </View>
 
         <View style={{ gap: spacing.sm }}>
           <Text style={[typography.label, { color: colors.textTertiary }]}>Paid by</Text>
@@ -215,8 +330,8 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
                   key={id}
                   label={m.isMe ? 'You' : m.name}
                   value={customText[id] ?? ''}
-                  placeholder={formatMinorUnits(0, group.currencyCode)}
-                  currency={info}
+                  placeholder={formatMinorUnits(0, entryCode)}
+                  currency={entryInfo}
                   focused={focus === `m:${id}`}
                   onPress={() => setFocus(`m:${id}`)}
                 />
@@ -230,7 +345,7 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
             >
               {remaining === 0
                 ? 'Adds up exactly.'
-                : `${formatMinorUnits(Math.abs(remaining), group.currencyCode)} ${
+                : `${formatMinorUnits(Math.abs(remaining), entryCode)} ${
                     remaining > 0 ? 'left to assign' : 'over'
                   }`}
             </Text>
@@ -240,13 +355,13 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
             {includedIds.length > 0
               ? `${formatMinorUnits(
                   Math.floor(amountCents / includedIds.length),
-                  group.currencyCode,
+                  entryCode,
                 )} each · split ${includedIds.length} ways`
               : 'Pick who shares this expense.'}
           </Text>
         )}
 
-        <Keypad decimalEnabled={info.digits > 0} onKey={onKey} />
+        <Keypad decimalEnabled={focus === 'rate' || entryInfo.digits > 0} onKey={onKey} />
 
         <Button
           title={expense ? 'Save changes' : 'Add expense'}
@@ -261,4 +376,6 @@ export function GroupExpenseSheet({ visible, onClose, group, expense }: Props) {
 const styles = StyleSheet.create({
   input: { borderCurve: 'continuous' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  fxToggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  fxToggle: { flexDirection: 'row', alignItems: 'center' },
 });

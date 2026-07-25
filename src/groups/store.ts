@@ -83,9 +83,19 @@ async function mutateGroup(groupId: string, fn: (g: Group) => Group): Promise<Gr
 
 export async function updateGroupMeta(
   groupId: string,
-  patch: { name?: string; currencyCode?: string; members?: Member[]; archivedAt?: number | null },
+  patch: {
+    name?: string;
+    currencyCode?: string;
+    members?: Member[];
+    archivedAt?: number | null;
+    rates?: Record<string, number>;
+  },
 ): Promise<Group[]> {
-  return mutateGroup(groupId, (g) => ({ ...g, ...patch }));
+  return mutateGroup(groupId, (g) => ({
+    ...g,
+    ...patch,
+    rates: patch.rates ? { ...g.rates, ...patch.rates } : g.rates,
+  }));
 }
 
 export async function deleteGroup(groupId: string): Promise<Group[]> {
@@ -93,10 +103,16 @@ export async function deleteGroup(groupId: string): Promise<Group[]> {
   return persist(current.filter((g) => g.id !== groupId));
 }
 
-export async function addExpense(
-  groupId: string,
-  input: { payerId: string; label: string; amountCents: number; splits: ExpenseSplit[] },
-): Promise<Group[]> {
+export interface ExpenseInput {
+  payerId: string;
+  label: string;
+  amountCents: number;
+  splits: ExpenseSplit[];
+  originalAmountCents?: number;
+  originalCurrencyCode?: string;
+}
+
+export async function addExpense(groupId: string, input: ExpenseInput): Promise<Group[]> {
   const expense: GroupExpense = {
     id: newId('e'),
     payerId: input.payerId,
@@ -104,6 +120,12 @@ export async function addExpense(
     amountCents: input.amountCents,
     splits: input.splits,
     createdAt: Date.now(),
+    ...(input.originalCurrencyCode
+      ? {
+          originalAmountCents: input.originalAmountCents,
+          originalCurrencyCode: input.originalCurrencyCode,
+        }
+      : {}),
   };
   return mutateGroup(groupId, (g) => ({ ...g, expenses: [expense, ...g.expenses] }));
 }
@@ -128,7 +150,17 @@ export async function recordSettlement(
 export async function updateExpense(
   groupId: string,
   expenseId: string,
-  patch: Partial<Pick<GroupExpense, 'payerId' | 'label' | 'amountCents' | 'splits'>>,
+  patch: Partial<
+    Pick<
+      GroupExpense,
+      | 'payerId'
+      | 'label'
+      | 'amountCents'
+      | 'splits'
+      | 'originalAmountCents'
+      | 'originalCurrencyCode'
+    >
+  >,
 ): Promise<Group[]> {
   return mutateGroup(groupId, (g) => ({
     ...g,

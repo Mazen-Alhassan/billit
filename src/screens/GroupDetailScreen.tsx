@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, ReduceMotion, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '../components/Avatar';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
+import { SettledCheck } from '../components/SettledCheck';
 import { MAX_CONTENT_WIDTH } from '../constants';
 import { memberBalances, type Group } from '../groups/balances';
 import { useGroups } from '../groups/GroupsContext';
@@ -176,12 +177,7 @@ export function GroupDetailScreen({ group, onBack, onDeleted }: Props) {
         ) : allSettled ? (
           <Animated.View entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)}>
             <Card style={styles.settledCard}>
-              <Animated.View
-                entering={ZoomIn.springify().damping(12).reduceMotion(ReduceMotion.System)}
-                style={[styles.settledCheck, { backgroundColor: colors.accentSoft }]}
-              >
-                <Ionicons name="checkmark" size={30} color={colors.accent} />
-              </Animated.View>
+              <SettledCheck size={60} />
               <Text style={[typography.headline, { color: colors.textPrimary }]}>
                 All settled up
               </Text>
@@ -343,15 +339,6 @@ const styles = StyleSheet.create({
   },
   payLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 8 },
   settledCard: { alignItems: 'center', gap: 8, paddingVertical: 24 },
-  settledCheck: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderCurve: 'continuous',
-    marginBottom: 2,
-  },
   settledBody: { textAlign: 'center', lineHeight: 18, paddingHorizontal: 16 },
   expenseRow: { flexDirection: 'row', alignItems: 'center' },
   expenseText: { flex: 1, gap: 1 },

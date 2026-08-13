@@ -1,5 +1,7 @@
 # Billit
 
+![Billit on the App Store](.github/images/appstore-listing.png)
+
 Tip calculator and bill splitter for iOS, built with React Native + Expo (managed workflow) and shipped via EAS cloud builds.
 
 ## Stack
